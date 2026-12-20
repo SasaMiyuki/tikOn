@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>刷作品 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/stories.css">
+  <script src="/story-watch.js" type="module"></script>
+</head>
+<body class="watch-page">
+  <header class="bar">
+    <div class="shell masthead">
+      <div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div>
+      <nav class="tabs" aria-label="功能"><a href="/">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories">图文作品</a><a href="/story-library">图文库</a><a href="/watch" aria-current="page">刷作品</a></nav>
+    </div>
+  </header>
+  <main class="watch-main">
+    <div class="watch-toolbar">
+      <h1>刷作品</h1>
+      <span id="watch-position" role="status"></span>
+      <div class="story-audio-buttons" role="group" aria-label="音频">
+        <button class="secondary" id="music-button" type="button" aria-pressed="false" disabled>播放配乐</button>
+        <button class="secondary" id="voice-button" type="button" aria-pressed="false" disabled>播放旁白</button>
+      </div>
+    </div>
+    <div class="story-playback-mode"><label for="voice-playback">旁白</label><select id="voice-playback" disabled><option value="page">按图片播放</option><option value="continuous">跟配乐连续播放</option></select></div>
+    <div class="watch-viewport">
+      <div id="watch-feed" class="watch-feed" role="region" aria-label="上下切换作品" tabindex="0" hidden></div>
+      <p id="watch-message" role="status">正在读取作品…</p>
+      <div class="watch-navigation" id="watch-navigation" hidden>
+        <button class="secondary" id="watch-previous" type="button" aria-label="上一部作品">↑</button>
+        <button class="secondary" id="watch-next" type="button" aria-label="下一部作品">↓</button>
+      </div>
+    </div>
+    <p class="watch-hint" id="watch-hint" hidden>左右翻页 · 上下切换作品</p>
+    <audio id="music" loop preload="none"></audio>
+    <audio id="voice" preload="none"></audio>
+  </main>
+</body>
+</html>

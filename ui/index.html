@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>FLUX 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/" aria-current="page">图片</a><a href="/batch">批量出图</a><a href="/gallery">照片墙</a><a href="/history">提示词历史</a><a href="/audio">音频</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav><div class="local"><i></i> 本地推理</div></div></header>
+  <main class="shell">
+    <section class="intro"><p class="model">FLUX.2 KLEIN 4B <span>·</span> GGUF Q4</p><h1>参考图编辑</h1><p>上传主图，按需添加辅助参考图，再描述想要的变化。</p></section>
+    <div class="workspace">
+      <form id="edit-form" class="controls panel">
+        <h2>编辑设置</h2>
+        <label class="field-label" for="image">图 1 · 主图</label>
+        <div id="drop" class="drop">
+          <input id="image" type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传主图">
+          <span class="upload-icon" aria-hidden="true">↑</span><strong id="file-label">点击选择或拖入图片</strong><small>PNG、JPG、WebP · 最大 16 MB</small>
+        </div>
+        <div class="references">
+          <div class="reference-head"><span class="field-label">辅助参考图 <span id="reference-count">0 / 2</span></span><label class="reference-upload secondary">＋ 添加图片<input id="references" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="添加辅助参考图"></label></div>
+          <ul id="reference-list" aria-label="已添加的辅助图"></ul>
+          <p class="reference-help">可选。按顺序编号为图 2、图 3，提示词可指定各图只参考什么。</p>
+        </div>
+        <div class="prompt-head"><label class="field-label" for="prompt">编辑提示词</label><span id="counter">0 / 2000</span></div>
+        <textarea id="prompt" required maxlength="2000" rows="5" placeholder="让图 1 的角色采用图 2 的坐姿，保留图 1 的脸、服装和背景。"></textarea>
+        <details class="settings" open>
+          <summary>生成参数</summary>
+          <div class="fields"><label>输出长边<select id="size"><option value="512">512 px</option><option value="640">640 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select></label>
+          <label for="seed">随机种子<input id="seed" type="number" min="0" max="4294967295" placeholder="留空随机"></label></div>
+        </details>
+        <button id="submit" class="primary" type="submit"><span aria-hidden="true">✦</span> 生成图片</button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+      <section id="preview" class="panel preview" aria-labelledby="preview-title">
+        <div class="preview-head"><h2 id="preview-title">图像预览</h2><span id="state" class="status" aria-live="polite">等待输入</span></div>
+        <div class="pair">
+          <figure><figcaption>参考原图</figcaption><div class="frame"><div id="original-hint" class="placeholder" aria-hidden="true">＋<small>等待参考图</small></div><img id="original" alt="参考原图" hidden></div></figure>
+          <figure><figcaption>生成结果</figcaption><div class="frame"><div id="result-hint" class="placeholder" aria-hidden="true">✦<small>结果将出现在这里</small></div><img id="result" alt="生成结果" hidden></div></figure>
+        </div>
+        <div class="result-actions"><button id="details-button" type="button" class="secondary" disabled>生成详情</button><a id="download" class="download" aria-disabled="true">↓ 下载 PNG</a></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="detail-dialog"><div class="dialog-head"><h2>生成详情</h2><button id="close-details" class="secondary" type="button" aria-label="关闭详情">关闭</button></div>
+    <dl id="detail-list"></dl><a id="log-link" target="_blank" rel="noopener" hidden>查看运行日志</a>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>提示词历史 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/history.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/" aria-current="page">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories">图文作品</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav><div class="local"><i></i> 本地推理</div></div></header>
+  <main class="shell history-page">
+    <nav class="image-nav" aria-label="图片工具"><a href="/">生成图片</a><a href="/groups">提示词分组</a><a href="/history" aria-current="page">提示词历史</a></nav>
+    <section class="intro image-intro"><h1>提示词历史</h1><p id="history-summary" aria-live="polite">正在读取记录…</p></section>
+    <section class="panel preview" aria-label="图片生成记录">
+      <div class="history-toolbar"><label><span class="field-label">搜索提示词</span><input id="history-search" type="search" placeholder="按提示词或标题搜索"></label>
+        <label><span class="field-label">生成方式</span><select id="history-source"><option value="">全部</option><option value="single">单图</option><option value="batch">批量</option></select></label>
+        <div><button id="history-all" class="secondary" type="button">全选当前</button><button id="history-delete" class="secondary history-delete" type="button" disabled>删除所选</button></div></div>
+      <p id="history-message" role="status" hidden></p>
+      <div id="history-empty" class="wall-empty" hidden><p>没有符合条件的记录。</p></div>
+      <div id="history-list"></div>
+    </section>
+  </main>
+</body>
+</html>

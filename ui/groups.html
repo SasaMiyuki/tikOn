@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>提示词分组 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/groups.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/" aria-current="page">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories">图文作品</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav><div class="local"><i></i> 本地推理</div></div></header>
+  <main class="shell group-manager">
+    <nav class="image-nav" aria-label="图片工具"><a href="/">生成图片</a><a href="/groups" aria-current="page">提示词分组</a><a href="/history">提示词历史</a></nav>
+    <section class="intro image-intro"><h1>提示词分组</h1><p>把常用的姿势、表情或场景提示词存成一组，需要时整组载入。</p></section>
+    <div class="workspace batch-workspace">
+      <aside class="panel controls groups-sidebar" aria-labelledby="folder-title"><h2 id="folder-title">我的分组</h2><button id="group-new" class="secondary" type="button">＋ 新建分组</button><div class="group-folders" id="group-folders"></div><p id="group-empty" class="status-text" hidden>还没有分组，可以新建一个。</p></aside>
+      <form id="group-form" class="panel preview">
+        <label class="field-label" for="group-name">分组名称</label><input type="text" id="group-name" maxlength="60" required placeholder="例如：角色常用表情">
+        <div class="batch-list-head"><h2>组内提示词</h2><button id="group-add" class="secondary" type="button">＋ 添加一条</button></div><ol id="batch-prompts"></ol>
+        <div class="group-actions"><div><button class="primary" id="group-save" type="submit">保存分组</button><a id="group-use" class="secondary" hidden>用这组生成 →</a></div><button id="group-delete" class="secondary group-delete" type="button" hidden>删除分组</button></div>
+        <p id="group-message" class="status-text" role="status" hidden></p>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>FLUX 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/batch.js" type="module"></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/" aria-current="page">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories">图文作品</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav><div class="local"><i></i> 本地推理</div></div></header>
+  <main class="shell">
+    <nav class="image-nav" aria-label="图片工具"><a href="/" aria-current="page">生成图片</a><a href="/groups">提示词分组</a><a href="/history">提示词历史</a></nav>
+    <section class="intro image-intro"><h1>图片生成</h1><p>选择模型并描述画面。填一条生成一张，填多条自动排队。</p></section>
+    <div class="workspace batch-workspace">
+      <form class="panel controls" id="batch-form">
+        <fieldset id="batch-fields">
+          <h2>生成设置</h2>
+          <label class="field-label" for="image-model">模型或流程</label>
+          <select id="image-model">
+            <option value="flux">FLUX · 多参考图编辑</option>
+            <option value="krea2">Krea 2 NSFW · 文生图</option>
+            <option value="zimage">Z-Image Turbo · 出图／重绘</option>
+            <option value="krea2-zimage">Krea 2 NSFW → Z-Image · 串行</option>
+          </select>
+          <p id="model-help" class="reference-help"></p>
+          <div id="main-image-fields">
+            <label id="main-image-label" class="field-label" for="batch-main">图 1 · 主图</label>
+            <input class="batch-file" id="batch-main" type="file" accept="image/png,image/jpeg,image/webp" multiple required>
+            <p class="reference-help">可选多张主图。多张主图共用一条提示词，并按选择顺序处理。</p>
+            <div id="aux-image-fields">
+              <label class="field-label batch-field" for="batch-refs">图 2、3 · 辅助图（可选）</label>
+              <input class="batch-file" id="batch-refs" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+            </div>
+            <div id="batch-references" class="batch-thumbs"></div>
+          </div>
+          <details class="settings"><summary>尺寸与种子</summary><div class="fields"><label>输出长边<select id="batch-size"><option value="512">512 px</option><option value="640">640 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select></label><label>起始种子<input id="batch-seed" type="number" min="0" max="4294967295" placeholder="留空随机"></label></div><p class="reference-help">填入种子后，每条提示词的种子依次加 1。</p></details>
+          <div id="strength-fields" class="fields" hidden><label for="strength">Z-Image 重绘强度 <output id="strength-value">0.35</output><input id="strength" type="range" min="0.1" max="0.95" step="0.05" value="0.35"></label></div>
+          <label class="field-label group-picker" for="active-group">载入提示词分组</label>
+          <div class="group-picker-row"><select id="active-group"><option value="">手动填写</option></select><a class="secondary" href="/groups">管理分组</a></div>
+          <div class="batch-list-head"><h2>提示词</h2><button id="batch-add" class="secondary" type="button">＋ 添加一条</button></div>
+          <ol id="batch-prompts"></ol>
+          <button class="primary" id="batch-submit" type="submit">✦ 开始生成</button>
+        </fieldset>
+        <p id="error" role="alert" hidden></p>
+      </form>
+      <section class="panel preview" aria-labelledby="queue-title">
+        <div class="preview-head"><h2 id="queue-title">生成结果</h2><span class="status" id="batch-status" aria-live="polite">等待运行</span></div>
+        <div id="batch-progress" hidden><progress id="batch-meter" value="0" max="1" aria-label="批次进度"></progress><ol id="batch-queue" aria-label="运行状态"></ol></div>
+        <div id="batch-empty" class="wall-empty"><span aria-hidden="true">▧</span><p>开始生成后，可在这里查看每条提示词的进度</p></div>
+        <div id="single-comparison" class="pair single-comparison" hidden><figure id="single-reference-figure"><figcaption id="single-reference-caption">参考原图</figcaption><button type="button" class="frame image-detail-trigger" id="single-reference-detail" aria-label="查看原图和详情"><img id="single-reference" alt="原图"></button></figure><figure><figcaption>生成结果</figcaption><button type="button" class="frame image-detail-trigger" id="single-image-detail" aria-label="查看生成图片和详情"><img id="single-result" alt="生成结果"></button></figure></div>
+        <div class="result-actions"><button type="button" class="secondary" id="single-details" hidden>查看详情</button><a class="download" id="single-download" hidden>↓ 下载 PNG</a><a class="download" id="open-gallery" hidden>查看照片墙 →</a></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "runtime": {
+    "comfyui": "tools/ComfyUI-master",
+    "kokoro_python": "venvs/hf-env/Scripts/python.exe",
+    "fish_library": "tools/s2cpp-windows/s2.dll",
+    "llama_server": "tools/llama-story/llama-server.exe"
+  },
+  "flux": {
+    "label": "FLUX.2 Klein 4B · GGUF Q4",
+    "diffusion_models": "models/FLUX.2-klein-4B-Q4/flux-2-klein-4b-Q4_K_M.gguf",
+    "text_encoders": "models/FLUX.2-klein-4B-Q4/Qwen3-4B-Q4_K_M.gguf",
+    "vae": "models/FLUX.2-klein-4B-Q4/split_files/vae/flux2-vae.safetensors"
+  },
+  "krea2": {
+    "label": "Wild Krea-2 Turbo NSFW · Q4",
+    "diffusion_models": "tools/ComfyUI-master/models/diffusion_models/Wild_Krea-2-turbo_NSFW-Q4_1.gguf",
+    "text_encoders": "tools/ComfyUI-master/models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+    "vae": "tools/ComfyUI-master/models/vae/qwen_image_vae.safetensors"
+  },
+  "zimage": {
+    "label": "Z-Image Turbo · Q4",
+    "diffusion_models": "tools/ComfyUI-master/models/diffusion_models/z-image-turbo-Q4_K_M.gguf",
+    "text_encoders": "tools/ComfyUI-master/models/text_encoders/qwen_3_4b_fp4_mixed.safetensors",
+    "vae": "tools/ComfyUI-master/models/vae/ae.safetensors"
+  },
+  "kokoro": {
+    "config": "models/Kokoro-82M/config.json",
+    "weights": "models/Kokoro-82M/kokoro-v1_0.pth",
+    "voice": "models/Kokoro-82M/voices/jf_alpha.pt"
+  },
+  "fish": {
+    "weights": "models/Fish-Audio-S2-Pro-Q5/s2-pro-q5_k_m.gguf",
+    "tokenizer": "models/Fish-Audio-S2-Pro-Q5/tokenizer.json"
+  },
+  "story_text": {
+    "weights": "models/Story/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+  },
+  "story_music": {
+    "checkpoints": "models/Story/stable_audio_3_small_music.safetensors",
+    "text_encoders": "models/Story/t5gemma_b_b_ul2.safetensors"
+  }
+}

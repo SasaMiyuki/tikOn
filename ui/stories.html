@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图文作品 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/stories.css">
+  <script src="/stories.js" type="module"></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories" aria-current="page">图文作品</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav></div></header>
+  <main class="shell">
+    <section class="intro"><h1>图文作品</h1><p>每张主图生成一页，预览时左右翻页。</p></section>
+    <div class="workspace story-workspace">
+      <form class="controls panel" id="story-form">
+        <label class="field-label" for="images">主图</label>
+        <input class="batch-file" id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple required>
+        <p class="reference-help" id="files">1–6 张，合计最多 32 MB。</p>
+        <label class="field-label" for="brief">作品提示词</label>
+        <textarea id="brief" maxlength="2000" required rows="5" placeholder="写下主题、希望怎么改图、文案语气。"></textarea>
+        <div class="story-model-fields">
+          <label class="field-label" for="image-model">改图模型</label>
+          <select id="image-model" required><option value="">正在读取模型…</option></select>
+          <label class="field-label" for="text-model">文案模型</label>
+          <select id="text-model" required><option value="">正在读取模型…</option></select>
+          <label class="field-label" for="voice-model">旁白模型</label>
+          <select id="voice-model" required><option value="">正在读取模型…</option></select>
+          <p class="reference-help" id="voice-language" hidden>Kokoro 使用日语音色，旁白稿会写成日语。</p>
+          <label class="field-label" for="voice-mode">旁白播放方式</label>
+          <select id="voice-mode"><option value="page">按图片播放</option><option value="continuous">跟配乐连续播放</option></select>
+          <label class="field-label" for="size">图片长边</label>
+          <select id="size"><option value="512">512 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select>
+        </div>
+        <div class="story-model-fields">
+          <label class="field-label" for="music-mode">背景音乐</label>
+          <select id="music-mode">
+            <option value="generate">模型生成</option>
+            <option value="upload">上传音乐</option>
+            <option value="none">不使用配乐</option>
+          </select>
+          <p class="reference-help">整部作品共用一首配乐，左右翻页时继续播放。</p>
+          <div id="music-generate">
+            <div class="fields">
+              <label>配乐模型<select id="music-model" required><option value="">正在读取模型…</option></select></label>
+              <label>配乐长度<select id="seconds"><option value="10">10 秒</option><option value="20" selected>20 秒</option><option value="30">30 秒</option></select></label>
+            </div>
+            <p><label class="field-label" for="music-prompt">配乐提示词（可选）</label></p>
+            <textarea id="music-prompt" maxlength="800" rows="2" placeholder="留空时按作品主题配乐"></textarea>
+          </div>
+          <div id="music-upload-fields" hidden>
+            <label class="field-label" for="music-upload">音乐文件</label>
+            <input class="batch-file" type="file" id="music-upload" accept=".mp3,.wav,.flac,.m4a" required disabled>
+            <p class="reference-help">支持 MP3、WAV、FLAC、M4A（AAC），最多 24 MB。</p>
+          </div>
+        </div>
+        <button class="primary" id="submit" type="submit" disabled>生成作品</button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+      <section class="panel preview" aria-label="作品预览">
+        <div class="story-toolbar">
+          <select id="history" aria-label="历史作品"><option value="">选择作品</option></select>
+          <div class="story-audio-buttons" role="group" aria-label="音频">
+            <button class="secondary" id="music-button" type="button" aria-pressed="false" disabled>播放配乐</button>
+            <button class="secondary" id="voice-button" type="button" aria-pressed="false" disabled>播放旁白</button>
+          </div>
+        </div>
+        <div class="story-playback-mode"><label for="voice-playback">试听旁白</label><select id="voice-playback" disabled><option value="page">按图片播放</option><option value="continuous">跟配乐连续播放</option></select></div>
+        <p id="progress" role="status" aria-live="polite">等待生成</p>
+        <p class="reference-help" id="used-models"></p>
+        <div id="feed" class="story-feed" hidden></div>
+        <audio id="music" loop preload="none"></audio>
+        <audio id="voice" preload="none"></audio>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

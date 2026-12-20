@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+
+
+PROJECT = Path(__file__).resolve().parents[1]
+COMFY_CATEGORIES = ('diffusion_models', 'text_encoders', 'vae', 'checkpoints')
+IMAGE_PROFILES = {mode: (mode,) for mode in ('flux', 'krea2', 'zimage')}
+IMAGE_PROFILES['krea2-zimage'] = ('krea2', 'zimage')
+
+
+def load_settings():
+    defaults = json.loads((PROJECT / 'workbench.defaults.json').read_text(encoding='utf-8'))
+    local = PROJECT / 'workbench.local.json'
+    try:
+        overrides = json.loads(local.read_text(encoding='utf-8-sig'))
+    except FileNotFoundError:
+        return defaults
+    except ValueError as error:
+        raise ValueError(f'{local.name} 不是有效的 JSON：{error}') from error
+    if not isinstance(overrides, dict):
+        raise ValueError(f'{local.name} 应包含一个 JSON 对象')
+    for profile, fields in overrides.items():
+        if profile not in defaults or not isinstance(fields, dict):
+            raise ValueError(f'{local.name} 中的配置项无效：{profile}')
+        for key, value in fields.items():
+            if key not in defaults[profile] or not isinstance(value, str) or not value.strip():
+                raise ValueError(f'{local.name} 中的配置项无效：{profile}.{key}')
+            defaults[profile][key] = value
+    return defaults
+
+
+SETTINGS = load_settings()
+
+
+def asset_path(profile, key):
+    return PROJECT / Path(SETTINGS[profile][key]).expanduser()
+
+
+def comfy_assets(profile):
+    return {category: asset_path(profile, category)
+            for category in COMFY_CATEGORIES if category in SETTINGS[profile]}
+
+
+def write_comfy_paths(destination, *profiles):
+    paths = {}
+    for profile in profiles:
+        paths[profile] = {'is_default': True, **{
+            category: str(asset.parent) for category, asset in comfy_assets(profile).items()
+        }}
+    # JSON is valid YAML and preserves Windows paths without custom escaping.
+    destination.write_text(json.dumps(paths, ensure_ascii=False), encoding='utf-8')

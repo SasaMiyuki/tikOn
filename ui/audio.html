@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>音频 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/audio.js" defer></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/">图片</a><a href="/gallery">照片墙</a><a href="/audio" aria-current="page">音频</a><a href="/stories">图文作品</a><a href="/story-library">图文库</a><a href="/watch">刷作品</a></nav><div class="local"><i></i> 本地推理</div></div></header>
+  <main class="shell">
+    <section class="intro"><h1>配音</h1><p>选择模型，输入台词，试听并下载 WAV。</p></section>
+    <div class="workspace audio-workspace">
+      <form class="controls panel" id="audio-form">
+        <h2>配音设置</h2>
+        <label class="field-label" for="audio-model">模型</label>
+        <select id="audio-model"><option value="kokoro">Kokoro 82M · 日语</option><option value="fish-s2">Fish Audio S2 Pro · Q5</option></select>
+        <div class="prompt-head audio-prompt"><label class="field-label" for="text">台词</label><span id="audio-count">0 / 600</span></div>
+        <textarea id="text" lang="ja" maxlength="600" required rows="7" placeholder="こんな時間まで起きてたの？"></textarea>
+        <div id="fish-tags" hidden role="group" aria-label="插入语气标记">
+          <button type="button" class="secondary" data-tag="[inhale]">吸气</button>
+          <button type="button" class="secondary" data-tag="[exhale]">呼气</button>
+          <button type="button" class="secondary" data-tag="[sigh]">叹气</button>
+          <button type="button" class="secondary" data-tag="[panting]">喘息</button>
+          <button type="button" class="secondary" data-tag="[moaning]">轻吟</button>
+        </div>
+        <div class="fields voice-fields" id="kokoro-controls"><div><span class="field-label">音色</span><span class="voice-value">日语女声 · jf_alpha</span></div>
+          <label for="speed">语速<select id="speed"><option value="0.75">0.75×</option><option value="0.9">0.90×</option><option value="1" selected>1.00×</option><option value="1.1">1.10×</option><option value="1.25">1.25×</option></select></label></div>
+        <button class="primary" id="speak" type="submit">♪ &nbsp; 生成配音</button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+      <section class="panel preview" aria-labelledby="audio-preview-title">
+        <div class="preview-head"><h2 id="audio-preview-title">试听</h2><span id="audio-state" class="status" aria-live="polite">等待输入</span></div>
+        <div class="audio-stage">
+          <div class="audio-placeholder" id="audio-placeholder"><span aria-hidden="true">♪</span><p>生成后可在这里试听</p></div>
+          <div id="audio-ready" hidden>
+            <p class="read-label">本次台词</p><p id="spoken-text" lang="ja"></p>
+            <audio id="player" controls preload="metadata" aria-label="试听生成的配音"></audio>
+            <dl id="audio-detail"></dl>
+          </div>
+        </div>
+        <div class="result-actions"><a id="audio-log" class="secondary" target="_blank" rel="noopener" hidden>运行日志</a><a id="audio-download" class="download" aria-disabled="true">↓ 下载 WAV</a></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
