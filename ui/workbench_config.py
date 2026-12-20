@@ -1,11 +1,27 @@
 import json
+import os
 from pathlib import Path
 
 
 PROJECT = Path(__file__).resolve().parents[1]
+LEGACY_DATA = ('renders', 'batches', 'audio-renders', 'stories', 'batch-prompts.json',
+               'prompt-groups.json', 'hidden-prompt-history.json', 'gallery-pins.json')
 COMFY_CATEGORIES = ('diffusion_models', 'text_encoders', 'vae', 'checkpoints')
 IMAGE_PROFILES = {mode: (mode,) for mode in ('flux', 'krea2', 'zimage')}
 IMAGE_PROFILES['krea2-zimage'] = ('krea2', 'zimage')
+
+
+def data_directory():
+    configured = os.environ.get('WORKBENCH_DATA_DIR')
+    if configured:
+        return (PROJECT / Path(configured).expanduser()).resolve()
+    legacy = PROJECT / 'ui'
+    if any((legacy / name).exists() for name in LEGACY_DATA):
+        return legacy
+    return PROJECT / 'user-data'
+
+
+DATA_DIR = data_directory()
 
 
 def load_settings():

@@ -40,6 +40,20 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 - `kokoro`、`fish`、`story_text` 和 `story_music` 分别配置语音、分镜模型和配乐文件。`runtime` 可以指定本机的 ComfyUI 和外部推理程序。
 - 替换文件要符合当前流程的节点、模型架构和文件格式要求。比如 FLUX 流程当前使用 FLUX.2 的采样节点和 GGUF 加载器。接入 SDXL 或另一个后端，需要新增或修改工作流和加载方式。
 
+## 用户数据目录
+
+全新安装默认将图片、音频、图文短片、提示词和照片墙状态存到项目根目录的 `user-data/`。也可以在启动前指定仓库外的目录，例如在 PowerShell 中执行：
+
+```powershell
+$env:WORKBENCH_DATA_DIR = 'D:/WorkbenchData'
+.\venvs\flux-gpu\Scripts\python.exe -B .\ui\app.py --open
+```
+
+检测到旧版数据时，工作台默认继续使用 `ui/` 下的原有数据。如果要切换到单独目录，先关闭工作台，再将以下已有目录和文件复制到目标目录，保留原文件名。启动后确认照片和记录都可以打开，再决定如何处理旧副本。
+
+- `renders/`、`batches/`、`audio-renders/`、`stories/`
+- `batch-prompts.json`、`prompt-groups.json`、`hidden-prompt-history.json`、`gallery-pins.json`
+
 ## Git 仓库包含什么
 
 根目录的 `.gitignore` 只放行源码、启动脚本、说明和默认配置。模型目录、第三方运行时、Python 环境、本地配置、缓存、任务日志、作品、提示词记录、分组和照片墙置顶记录都保留在本机。新增源码文件时，将对应路径加入白名单。

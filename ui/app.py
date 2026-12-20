@@ -21,16 +21,16 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 import audio_jobs
 import story_work
 from comfy_image import ComfyRenderer, missing_files
-from workbench_config import SETTINGS
+from workbench_config import DATA_DIR, SETTINGS
 
 
 ROOT = Path(__file__).resolve().parent
-JOBS = ROOT / 'renders'
-BATCHES = ROOT / 'batches'
-PRESETS = ROOT / 'batch-prompts.json'
-GROUPS = ROOT / 'prompt-groups.json'
-HIDDEN_PROMPTS = ROOT / 'hidden-prompt-history.json'
-GALLERY_PINS = ROOT / 'gallery-pins.json'
+JOBS = DATA_DIR / 'renders'
+BATCHES = DATA_DIR / 'batches'
+PRESETS = DATA_DIR / 'batch-prompts.json'
+GROUPS = DATA_DIR / 'prompt-groups.json'
+HIDDEN_PROMPTS = DATA_DIR / 'hidden-prompt-history.json'
+GALLERY_PINS = DATA_DIR / 'gallery-pins.json'
 PORT = 8765
 HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 LOCK = threading.Lock()
@@ -106,7 +106,7 @@ def render_image(directory, status, inputs, renderer=None, notify=None):
                     log.seek(log_offset)
                     (directory / 'run.log').write_bytes(log.read())
         else:
-            env = dict(os.environ, HF_HUB_OFFLINE='1', PYTHONUTF8='1')
+            env = dict(os.environ, HF_HUB_OFFLINE='1', PYTHONUTF8='1', WORKBENCH_DATA_DIR=str(DATA_DIR))
             command = [sys.executable, str(ROOT / 'work' / 'run-flux-edit.py'),
                        str(inputs / 'reference.png'), str(directory / 'result.png'), status.get('model_prompt', status['prompt']),
                        '--size', str(status['size']), '--seed', str(status['seed'])]
@@ -804,8 +804,9 @@ if __name__ == '__main__':
                     webbrowser.open(address)
                     sys.exit(0)
         raise
-    print(f'FLUX 本地工作台 {address}', flush=True)
-    if '--open' in sys.argv:
-        threading.Timer(0.5, webbrowser.open, args=(address,)).start()
     with server:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        print(f'FLUX 本地工作台 {address}', flush=True)
+        if '--open' in sys.argv:
+            threading.Timer(0.5, webbrowser.open, args=(address,)).start()
         server.serve_forever()

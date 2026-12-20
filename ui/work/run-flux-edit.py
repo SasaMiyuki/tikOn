@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from workbench_config import asset_path, comfy_assets, write_comfy_paths
+from workbench_config import DATA_DIR, asset_path, comfy_assets, write_comfy_paths
 
 COMFY = asset_path("runtime", "comfyui")
 ENDPOINT = "http://127.0.0.1:8192"
@@ -81,8 +81,8 @@ def main():
     if len(args.reference) > 2:
         parser.error("At most two auxiliary references are supported")
 
-    run = ROOT / "work" / "flux-run"
-    run.mkdir(exist_ok=True)
+    run = DATA_DIR / ".work" / "flux-run"
+    run.mkdir(parents=True, exist_ok=True)
     filenames = ["reference.png"]
     size = prepare_reference(args.image, run / filenames[0], args.size)
     for index, source in enumerate(args.reference, start=2):

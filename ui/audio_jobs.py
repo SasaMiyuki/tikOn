@@ -8,10 +8,10 @@ import threading
 import time
 from pathlib import Path
 
-from workbench_config import asset_path
+from workbench_config import DATA_DIR, asset_path
 
 ROOT = Path(__file__).resolve().parent
-JOBS = ROOT / 'audio-renders'
+JOBS = DATA_DIR / 'audio-renders'
 PYTHON = asset_path('runtime', 'kokoro_python')
 FISH_LIBRARY = asset_path('runtime', 'fish_library')
 FISH_MODEL = asset_path('fish', 'weights')

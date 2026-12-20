@@ -12,11 +12,11 @@ from urllib.request import Request, urlopen
 
 import audio_jobs
 from comfy_image import ComfyRenderer, missing_files as missing_comfy_files
-from workbench_config import asset_path
+from workbench_config import DATA_DIR, asset_path
 
 
 ROOT = Path(__file__).resolve().parent
-STORIES = ROOT / 'stories'
+STORIES = DATA_DIR / 'stories'
 DEFAULT_TEXT_MODEL = 'qwen3-instruct'
 DEFAULT_VOICE_MODEL = 'fish-s2'
 DEFAULT_MUSIC_MODEL = 'stable-audio-3-small-music'
