@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图文库 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/stories.css">
+  <script src="/story-history.js" type="module"></script>
+</head>
+<body>
+  <header class="bar"><div class="shell masthead"><div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div><nav class="tabs" aria-label="功能"><a href="/">图片</a><a href="/gallery">照片墙</a><a href="/audio">音频</a><a href="/stories">图文作品</a><a href="/story-library" aria-current="page">图文库</a><a href="/watch">刷作品</a><a href="/settings">设置</a></nav></div></header>
+  <main class="shell">
+    <section class="intro gallery-heading"><h1>图文库</h1><p id="story-history-summary" role="status">正在读取作品…</p></section>
+    <div class="story-library-toolbar" aria-label="管理作品">
+      <button class="secondary" id="story-select" type="button" aria-pressed="false" disabled>多选</button>
+      <button class="secondary" id="story-all" type="button" hidden>全选</button>
+      <button class="secondary story-remove-selection" id="story-delete-selected" type="button" hidden disabled>删除所选</button>
+      <p id="story-library-notice" role="status" hidden></p>
+    </div>
+    <div class="story-history-grid" id="story-history-grid"></div>
+  </main>
+  <dialog id="story-detail" class="story-library-dialog" aria-labelledby="story-detail-title">
+    <div class="dialog-head">
+      <h2 id="story-detail-title"></h2>
+      <form method="dialog"><button class="secondary" type="submit" autofocus>关闭</button></form>
+    </div>
+    <div id="story-detail-content"></div>
+  </dialog>
+</body>
+</html>

@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/README.md
+!/RUNTIME.md
 !/workbench.defaults.json
 !/ui/
 
@@ -32,6 +33,12 @@
 !/ui/story-player.js
 !/ui/story-watch.html
 !/ui/story-watch.js
+!/ui/story-history.html
+!/ui/story-history.js
+!/ui/settings.html
+!/ui/settings.js
+!/ui/model_downloads.py
+!/ui/model-catalog.json
 !/ui/style.css
 !/ui/work/
 

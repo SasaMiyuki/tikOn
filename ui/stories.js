@@ -7,11 +7,178 @@ const history = byId('history');
 const feed = byId('feed');
 const musicMode = byId('music-mode');
 const musicUpload = byId('music-upload');
+const redoDialog = byId('story-redo');
+const redoContent = byId('redo-content');
+const redoMessage = byId('redo-message');
+const redoOpen = byId('redo-open');
 const audio = storyAudio(byId('voice'), byId('music'), byId('voice-button'), byId('music-button'), byId('voice-playback'));
 let models;
 let carousel;
 let openedId;
 let watching = 0;
+let redoStory;
+let redoSelected = 0;
+let redoKey;
+let redoBusy = false;
+
+function readyCandidates(story) {
+  return story.image_retry?.items.filter(item => item.state === 'ready') || [];
+}
+
+function imageUrl(story, page) {
+  const version = story.pages[page - 1].image_revision;
+  return `/api/stories/${story.id}/${page}/result.png${version ? '?v=' + version : ''}`;
+}
+
+function redoButton(label, handler, className = 'secondary') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener('click', handler);
+  return button;
+}
+
+function retryChooser(story) {
+  const list = document.createElement('div');
+  list.className = 'story-redo-list';
+  const choices = [];
+  const submit = redoButton('生成候选图', async () => {
+    if (redoBusy) return;
+    redoBusy = true;
+    submit.disabled = true;
+    try {
+      const pages = choices.filter(choice => choice.check.checked)
+        .map(({number, prompt}) => ({page: number, prompt: prompt.value.trim()}));
+      if (pages.some(page => !page.prompt)) throw new Error('请填写选中页的改图提示词。');
+      const latest = await request('/api/stories/redo-images', {id: story.id, pages});
+      if (openedId === story.id) {
+        render(latest);
+        open(story.id).catch(error => showError(error.message));
+      }
+    } catch (error) {
+      redoMessage.textContent = error.message;
+      submit.disabled = false;
+    } finally {
+      redoBusy = false;
+    }
+  }, 'primary');
+  story.pages.forEach((page, index) => {
+    if (!page.image) return;
+    const number = index + 1;
+    const row = document.createElement('div');
+    row.className = 'story-redo-pick';
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = index === redoSelected;
+    const image = document.createElement('img');
+    image.src = imageUrl(story, number);
+    image.alt = '';
+    label.append(check, image, `第 ${number} 页${page.title ? ' · ' + page.title : ''}`);
+    const prompt = document.createElement('textarea');
+    prompt.rows = 2;
+    prompt.maxLength = 4096;
+    prompt.value = page.edit || '';
+    prompt.disabled = !check.checked;
+    prompt.setAttribute('aria-label', `第 ${number} 页改图提示词`);
+    check.addEventListener('change', () => {
+      prompt.disabled = !check.checked;
+      submit.disabled = !choices.some(choice => choice.check.checked);
+    });
+    choices.push({number, check, prompt});
+    row.append(label, prompt);
+    list.append(row);
+  });
+  submit.disabled = !choices.some(choice => choice.check.checked);
+  list.append(submit);
+  return list;
+}
+
+function comparison(story, item) {
+  const number = item.page;
+  const retryId = story.image_retry.id;
+  const row = document.createElement('section');
+  row.className = 'story-redo-result';
+  const title = document.createElement('h2');
+  title.textContent = `第 ${number} 页`;
+  const compare = document.createElement('div');
+  compare.className = 'story-redo-compare';
+  for (const [label, source] of [
+    ['当前图', imageUrl(story, number)],
+    ['候选图', `/api/stories/${story.id}/${number}/candidate.png?v=${retryId}`],
+  ]) {
+    const figure = document.createElement('figure');
+    const heading = document.createElement('figcaption');
+    heading.textContent = label;
+    const image = document.createElement('img');
+    image.src = source;
+    image.alt = `第 ${number} 页${label}`;
+    figure.append(heading, image);
+    compare.append(figure);
+  }
+  const buttons = document.createElement('div');
+  buttons.className = 'story-redo-actions';
+  async function decide(action) {
+    if (redoBusy) return;
+    redoBusy = true;
+    for (const button of redoContent.querySelectorAll('button')) button.disabled = true;
+    try {
+      const latest = await request('/api/stories/decide-images', {id: story.id, retry_id: retryId, pages: [number], action});
+      const activeDialog = redoDialog.open && redoStory?.id === story.id;
+      if (activeDialog && !readyCandidates(latest).length) redoDialog.close();
+      if (openedId === story.id) render(latest);
+      if (activeDialog && !redoDialog.open) redoOpen.focus();
+    } catch (error) {
+      redoMessage.textContent = error.message;
+      for (const button of redoContent.querySelectorAll('button')) button.disabled = false;
+    } finally {
+      redoBusy = false;
+    }
+  }
+  buttons.append(redoButton('替换这张', () => decide('apply'), 'secondary story-redo-apply'),
+    redoButton('保留原图', () => decide('discard')));
+  row.append(title, compare, buttons);
+  return row;
+}
+
+function renderRedo(story) {
+  redoStory = story;
+  const retry = story.image_retry;
+  const key = JSON.stringify(retry);
+  if (key === redoKey) return;
+  redoKey = key;
+  const ready = readyCandidates(story);
+  const failures = retry?.items.filter(item => item.state === 'error').map(item => `第 ${item.page} 页`) || [];
+  if (retry?.state === 'running') {
+    byId('redo-title').textContent = '正在生成候选图';
+    const current = retry.items.find(item => item.state === 'running');
+    redoMessage.textContent = current ? `正在生成第 ${current.page} 页…` : '候选图准备中…';
+    redoContent.replaceChildren();
+  } else if (ready.length) {
+    byId('redo-title').textContent = '对比当前图和候选图';
+    redoMessage.textContent = failures.length ? `${failures.join('、')}生成失败，已保留原图。` : '逐张决定是否替换。';
+    const list = document.createElement('div');
+    list.className = 'story-redo-list';
+    list.append(...ready.map(item => comparison(story, item)));
+    redoContent.replaceChildren(list);
+  } else {
+    byId('redo-title').textContent = '重生成图片';
+    redoMessage.textContent = retry?.message || (failures.length ? `${failures.join('、')}生成失败，已保留原图。`
+      : '选择要重生成的页面，可以修改每页的改图提示词。');
+    redoContent.replaceChildren(retryChooser(story));
+  }
+}
+
+function openRedo(story, page) {
+  if (story.state !== 'done' || redoDialog.open) return;
+  redoSelected = page;
+  redoKey = null;
+  renderRedo(story);
+  redoDialog.showModal();
+}
+
+redoOpen.addEventListener('click', () => openRedo(...carousel.read()));
 
 function fileData(file) {
   return new Promise((resolve, reject) => {
@@ -30,6 +197,10 @@ function showError(message = '') {
 function render(story) {
   byId('progress').textContent = story.state === 'done' ? '作品已生成'
     : story.state === 'error' ? `生成中断 · ${story.message}` : story.stage;
+  const pending = readyCandidates(story).length;
+  redoOpen.hidden = story.state !== 'done' || !story.pages.some(page => page.image);
+  redoOpen.textContent = story.image_retry?.state === 'running' ? '查看重生成进度' : pending ? `对比候选图（${pending}）` : '重生成图片';
+  if (redoDialog.open && redoStory?.id === story.id) renderRedo(story);
   if (models) {
     const image = models.image[story.image_model || 'flux']?.label;
     const text = models.text[story.text_model || 'qwen3-instruct']?.label;
@@ -45,7 +216,7 @@ function render(story) {
     return;
   }
   openedId = story.id;
-  carousel = storyCarousel(story, audio.setVoice);
+  carousel = storyCarousel(story, audio.setVoice, openRedo);
   feed.replaceChildren(carousel.element);
 }
 
@@ -63,7 +234,7 @@ async function open(id) {
     const story = await request('/api/stories/' + id);
     if (token !== watching) return;
     render(story);
-    if (story.state !== 'running') {
+    if (story.state !== 'running' && story.image_retry?.state !== 'running') {
       await refreshHistory(id);
       return;
     }
@@ -82,6 +253,7 @@ function syncMusicFields() {
   const generating = musicMode.value === 'generate';
   const uploading = musicMode.value === 'upload';
   byId('music-generate').hidden = !generating;
+  byId('music-prompt-fields').hidden = !generating;
   byId('music-upload-fields').hidden = !uploading;
   byId('music-model').disabled = !generating;
   byId('music-prompt').disabled = !generating;
@@ -112,6 +284,8 @@ form.addEventListener('submit', async event => {
   try {
     const job = await request('/api/stories', {
       images: await Promise.all(files.map(fileData)), brief: byId('brief').value.trim(),
+      image_instruction: byId('image-instruction').value.trim(), copy_style: byId('copy-style').value.trim(),
+      voice_style: byId('voice-style').value.trim(),
       image_model: byId('image-model').value, text_model: byId('text-model').value,
       voice_model: byId('voice-model').value, voice_mode: byId('voice-mode').value,
       music_mode: mode, size: Number(byId('size').value),

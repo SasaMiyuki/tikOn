@@ -1,0 +1,221 @@
+{
+  "flux": {
+    "label": "FLUX.2 Klein 4B · Q4",
+    "type": "主图 + 提示词 → 改图（可加辅助参考图）",
+    "runtime": "image",
+    "files": [
+      {
+        "profile": "flux",
+        "key": "diffusion_models",
+        "repo": "unsloth/FLUX.2-klein-4B-GGUF",
+        "revision": "a09d5bb51ac4000ccd9643d10e9db3ed14200508",
+        "file": "flux-2-klein-4b-Q4_K_M.gguf",
+        "size": 2604311104,
+        "sha256": "0b25d143c8469b342bc5af3bce92b783bf6b0636d285f7b2f75e38af63af9a15"
+      },
+      {
+        "profile": "flux",
+        "key": "text_encoders",
+        "repo": "Qwen/Qwen3-4B-GGUF",
+        "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "file": "Qwen3-4B-Q4_K_M.gguf",
+        "size": 2497280256,
+        "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+      },
+      {
+        "profile": "flux",
+        "key": "vae",
+        "repo": "Comfy-Org/Flux-2-Klein-4B",
+        "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+        "file": "split_files/vae/flux2-vae.safetensors",
+        "size": 336211292,
+        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
+      }
+    ]
+  },
+  "krea2": {
+    "label": "Wild Krea-2 Turbo NSFW · Q4",
+    "type": "提示词 → 生成图片",
+    "runtime": "image",
+    "files": [
+      {
+        "profile": "krea2",
+        "key": "diffusion_models",
+        "repo": "ModdiAdam/Wild_Krea-2-turbo_NSFW",
+        "revision": "0ab4fdb1f0b72f2acb31a9d4281ec7544843c606",
+        "file": "Wild_Krea-2-turbo_NSFW-Q4_1.gguf",
+        "size": 8017614144,
+        "sha256": "ada3127ed4b784b47a1bd0f45d370515520394181009a3d430a6389c9260c3c8"
+      },
+      {
+        "profile": "krea2",
+        "key": "text_encoders",
+        "repo": "Comfy-Org/Krea-2",
+        "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+        "file": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+        "size": 5242467968,
+        "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094"
+      },
+      {
+        "profile": "krea2",
+        "key": "vae",
+        "repo": "Comfy-Org/Krea-2",
+        "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+        "file": "vae/qwen_image_vae.safetensors",
+        "size": 253806246,
+        "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f"
+      }
+    ]
+  },
+  "zimage": {
+    "label": "Z-Image Turbo · Q4",
+    "type": "提示词 → 生成图片 / 主图 + 提示词 → 重绘",
+    "runtime": "image",
+    "files": [
+      {
+        "profile": "zimage",
+        "key": "diffusion_models",
+        "repo": "unsloth/Z-Image-Turbo-GGUF",
+        "revision": "b40f712c569ecfff42f2307dcc43399ae1d71318",
+        "file": "z-image-turbo-Q4_K_M.gguf",
+        "size": 3850130496,
+        "sha256": "4ab6bceb1f0b82c9e725f123848018eac662a6fc1d467c019e13e701afb7b55c"
+      },
+      {
+        "profile": "zimage",
+        "key": "text_encoders",
+        "repo": "Comfy-Org/Z-Image-Turbo",
+        "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+        "file": "split_files/text_encoders/qwen_3_4b_fp4_mixed.safetensors",
+        "size": 3479416193,
+        "sha256": "7ca32dcf07dfe7692945d80fff86e3a74cb83c6206b9b223ac6836b939bb85d6"
+      },
+      {
+        "profile": "zimage",
+        "key": "vae",
+        "repo": "Comfy-Org/Z-Image-Turbo",
+        "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+        "file": "split_files/vae/ae.safetensors",
+        "size": 335304388,
+        "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+      }
+    ]
+  },
+  "qwen3-instruct": {
+    "label": "Qwen3 4B Instruct 2507 · Q4",
+    "type": "主题 + 语气 → 标题、正文、旁白稿和改图提示词",
+    "runtime": "text",
+    "files": [
+      {
+        "profile": "story_text",
+        "key": "weights",
+        "repo": "bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF",
+        "revision": "ae44f08e1392f39c0e474af10c3ff8355c8b6688",
+        "file": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "size": 2497280736,
+        "sha256": "2fde00ce69dd4899c70d020845e2638353015bba0fdf161b3eb965f2bca4464e"
+      }
+    ]
+  },
+  "qwen3": {
+    "label": "Qwen3 4B · Q4",
+    "type": "主题 + 语气 → 标题、正文、旁白稿和改图提示词",
+    "runtime": "text",
+    "files": [
+      {
+        "profile": "flux",
+        "key": "text_encoders",
+        "repo": "Qwen/Qwen3-4B-GGUF",
+        "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "file": "Qwen3-4B-Q4_K_M.gguf",
+        "size": 2497280256,
+        "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+        "use_default": true
+      }
+    ]
+  },
+  "fish": {
+    "label": "Fish Audio S2 Pro · Q5",
+    "type": "文本 → 多语言语音（WAV）",
+    "runtime": "fish",
+    "files": [
+      {
+        "profile": "fish",
+        "key": "weights",
+        "repo": "rodrigomt/s2-pro-gguf",
+        "revision": "a7320690b5585b03b20ed6484b55926f3015f48d",
+        "file": "s2-pro-q5_k_m.gguf",
+        "size": 4031183968,
+        "sha256": "e445b0c8f32ed0ff584b906098f0fe53a67c0691249bfcccde569544f7d72cb9"
+      },
+      {
+        "profile": "fish",
+        "key": "tokenizer",
+        "repo": "rodrigomt/s2-pro-gguf",
+        "revision": "a7320690b5585b03b20ed6484b55926f3015f48d",
+        "file": "tokenizer.json",
+        "size": 12217872,
+        "sha256": "f24e08099d45a8adf3f52f5f0b03276e433bb9d689bb15fcbcc48ce58744588b"
+      }
+    ]
+  },
+  "kokoro": {
+    "label": "Kokoro 82M · 日语",
+    "type": "日语文本 → 日语语音（WAV）",
+    "runtime": "kokoro",
+    "files": [
+      {
+        "profile": "kokoro",
+        "key": "config",
+        "repo": "hexgrad/Kokoro-82M",
+        "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+        "file": "config.json",
+        "size": 2351,
+        "sha256": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f"
+      },
+      {
+        "profile": "kokoro",
+        "key": "weights",
+        "repo": "hexgrad/Kokoro-82M",
+        "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+        "file": "kokoro-v1_0.pth",
+        "size": 327212226,
+        "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4"
+      },
+      {
+        "profile": "kokoro",
+        "key": "voice",
+        "repo": "hexgrad/Kokoro-82M",
+        "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+        "file": "voices/jf_alpha.pt",
+        "size": 523425,
+        "sha256": "1bf4c9dc69e45ee46183b071f4db766349aac5592acbcfeaf051018048a5d787"
+      }
+    ]
+  },
+  "story-music": {
+    "label": "Stable Audio 3 Small Music",
+    "type": "配乐提示词 → 背景音乐（FLAC）",
+    "runtime": "music",
+    "files": [
+      {
+        "profile": "story_music",
+        "key": "checkpoints",
+        "repo": "Comfy-Org/stable-audio-3",
+        "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
+        "file": "checkpoints/stable_audio_3_small_music.safetensors",
+        "size": 2270384940,
+        "sha256": "da85866b11b01d0694d990785f6abbd79c8064df1b0e6f8aea52935e0ef84b64"
+      },
+      {
+        "profile": "story_music",
+        "key": "text_encoders",
+        "repo": "Comfy-Org/stable-audio-3",
+        "revision": "75aad8836271cb5a5123fb58304fae5d3bb4b0f9",
+        "file": "text_encoders/t5gemma_b_b_ul2.safetensors",
+        "size": 1187264003,
+        "sha256": "1e1eba25be8872edb0d3c6335c6658fd6388e7b14b60da6e454e404cfcd8150e"
+      }
+    ]
+  }
+}

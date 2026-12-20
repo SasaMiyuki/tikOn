@@ -9,6 +9,7 @@ LEGACY_DATA = ('renders', 'batches', 'audio-renders', 'stories', 'batch-prompts.
 COMFY_CATEGORIES = ('diffusion_models', 'text_encoders', 'vae', 'checkpoints')
 IMAGE_PROFILES = {mode: (mode,) for mode in ('flux', 'krea2', 'zimage')}
 IMAGE_PROFILES['krea2-zimage'] = ('krea2', 'zimage')
+DEFAULT_SETTINGS = json.loads((PROJECT / 'workbench.defaults.json').read_text(encoding='utf-8'))
 
 
 def data_directory():
@@ -25,7 +26,7 @@ DATA_DIR = data_directory()
 
 
 def load_settings():
-    defaults = json.loads((PROJECT / 'workbench.defaults.json').read_text(encoding='utf-8'))
+    defaults = {profile: fields.copy() for profile, fields in DEFAULT_SETTINGS.items()}
     local = PROJECT / 'workbench.local.json'
     try:
         overrides = json.loads(local.read_text(encoding='utf-8-sig'))
@@ -46,9 +47,26 @@ def load_settings():
 
 
 SETTINGS = load_settings()
+MODEL_DIR = (PROJECT / Path(SETTINGS['paths']['model_dir']).expanduser()).resolve()
+
+
+def has_model_override(profile, key):
+    return SETTINGS[profile][key] != DEFAULT_SETTINGS[profile][key]
+
+
+def default_model_path(profile, key):
+    relative = Path(DEFAULT_SETTINGS[profile][key]).relative_to('models')
+    target = MODEL_DIR / relative
+    if profile in {'krea2', 'zimage'} and MODEL_DIR == (PROJECT / 'models').resolve() and not target.is_file():
+        legacy = PROJECT / DEFAULT_SETTINGS['runtime']['comfyui'] / 'models' / relative
+        if legacy.is_file():
+            return legacy
+    return target
 
 
 def asset_path(profile, key):
+    if profile != 'runtime' and not has_model_override(profile, key):
+        return default_model_path(profile, key)
     return PROJECT / Path(SETTINGS[profile][key]).expanduser()
 
 

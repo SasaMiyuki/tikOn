@@ -107,7 +107,7 @@ export function storyAudio(voice, music, voiceButton, musicButton, mode) {
   };
 }
 
-export function storyCarousel(story, onPage) {
+export function storyCarousel(story, onPage, onImage) {
   const element = document.createElement('div');
   element.className = 'story-carousel';
   const track = document.createElement('div');
@@ -154,7 +154,7 @@ export function storyCarousel(story, onPage) {
 
   function update(story) {
     current = story;
-    const key = JSON.stringify(story.pages);
+    const key = JSON.stringify([story.state, story.pages]);
     if (key !== pagesKey) {
       pagesKey = key;
       track.replaceChildren(...story.pages.map((page, position) => {
@@ -165,7 +165,17 @@ export function storyCarousel(story, onPage) {
         image.alt = page.title || `主图 ${number}`;
         image.loading = 'lazy';
         image.draggable = false;
-        image.src = `/api/stories/${story.id}/${number}/${page.image ? 'result.png' : 'reference.png'}`;
+        const version = page.image_revision ? '?v=' + page.image_revision : '';
+        image.src = `/api/stories/${story.id}/${number}/${page.image ? 'result.png' : 'reference.png'}${version}`;
+        let visual = image;
+        if (onImage && story.state === 'done' && page.image) {
+          visual = document.createElement('button');
+          visual.type = 'button';
+          visual.className = 'story-image-redo';
+          visual.setAttribute('aria-label', `第 ${number} 页，重生成或比较图片`);
+          visual.append(image);
+          visual.addEventListener('click', () => onImage(current, position));
+        }
         const copy = document.createElement('div');
         copy.className = 'story-copy';
         const pageNumber = document.createElement('small');
@@ -175,7 +185,7 @@ export function storyCarousel(story, onPage) {
         const caption = document.createElement('p');
         caption.textContent = page.caption || '';
         copy.append(pageNumber, title, caption);
-        card.append(image, copy);
+        card.append(visual, copy);
         return card;
       }));
       go(index);
@@ -194,14 +204,22 @@ export function storyCarousel(story, onPage) {
   });
   track.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0 || current.pages.length < 2) return;
-    track.setPointerCapture(event.pointerId);
-    drag = event.clientX;
+    drag = {x: event.clientX, pointerId: event.pointerId};
+  });
+  track.addEventListener('pointermove', event => {
+    if (drag?.pointerId === event.pointerId && Math.abs(event.clientX - drag.x) >= 40
+        && !track.hasPointerCapture(event.pointerId)) {
+      track.setPointerCapture(event.pointerId);
+    }
   });
   track.addEventListener('pointerup', event => {
-    if (drag === undefined) return;
-    const distance = event.clientX - drag;
+    if (drag?.pointerId !== event.pointerId) return;
+    const distance = event.clientX - drag.x;
     drag = undefined;
     if (Math.abs(distance) >= 40) go(index + (distance < 0 ? 1 : -1));
+  });
+  track.addEventListener('pointerleave', event => {
+    if (!track.hasPointerCapture(event.pointerId)) drag = undefined;
   });
   track.addEventListener('lostpointercapture', () => { drag = undefined; });
   element.append(track, previous, next);

@@ -1,4 +1,7 @@
 {
+  "paths": {
+    "model_dir": "models"
+  },
   "runtime": {
     "comfyui": "tools/ComfyUI-master",
     "kokoro_python": "venvs/hf-env/Scripts/python.exe",
@@ -13,15 +16,15 @@
   },
   "krea2": {
     "label": "Wild Krea-2 Turbo NSFW · Q4",
-    "diffusion_models": "tools/ComfyUI-master/models/diffusion_models/Wild_Krea-2-turbo_NSFW-Q4_1.gguf",
-    "text_encoders": "tools/ComfyUI-master/models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
-    "vae": "tools/ComfyUI-master/models/vae/qwen_image_vae.safetensors"
+    "diffusion_models": "models/diffusion_models/Wild_Krea-2-turbo_NSFW-Q4_1.gguf",
+    "text_encoders": "models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+    "vae": "models/vae/qwen_image_vae.safetensors"
   },
   "zimage": {
     "label": "Z-Image Turbo · Q4",
-    "diffusion_models": "tools/ComfyUI-master/models/diffusion_models/z-image-turbo-Q4_K_M.gguf",
-    "text_encoders": "tools/ComfyUI-master/models/text_encoders/qwen_3_4b_fp4_mixed.safetensors",
-    "vae": "tools/ComfyUI-master/models/vae/ae.safetensors"
+    "diffusion_models": "models/diffusion_models/z-image-turbo-Q4_K_M.gguf",
+    "text_encoders": "models/text_encoders/qwen_3_4b_fp4_mixed.safetensors",
+    "vae": "models/vae/ae.safetensors"
   },
   "kokoro": {
     "config": "models/Kokoro-82M/config.json",

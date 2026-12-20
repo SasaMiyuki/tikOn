@@ -14,15 +14,13 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 
 ### 在新机器上准备运行环境
 
-- 工作台页面和照片墙需要 Python 和 Pillow。可以使用任意装好 Pillow 的 Python 执行 `python -B .\ui\app.py --open`。
-- 图片和短片配乐需要独立安装与所选模型兼容的 ComfyUI。默认目录是 `tools/ComfyUI-master`。在启动工作台的同一个 Python 环境里安装 ComfyUI 的依赖及适合本机的 PyTorch，图片流程还需要把 ComfyUI-GGUF 安装到 `custom_nodes/ComfyUI-GGUF-main` 并安装它的依赖。Krea 2 流程需要支持 Krea 2 的 ComfyUI。
-- Kokoro 默认使用 `venvs/hf-env/Scripts/python.exe`。这个环境需要 PyTorch、NumPy、SoundFile、Kokoro 和 Kokoro 的日语分词依赖。Fish Audio 使用兼容的 `s2.dll` 及其依赖，且在启动工作台的环境中使用 NumPy 和 SciPy 处理输出。
-- 短片分镜需要支持 JSON Schema 结构化输出的 `llama-server.exe`。旁白使用 Fish Audio，分镜图片使用 FLUX。
-- 按使用的功能自行准备权重及所需的编码器、VAE、分词器或音色文件。打开 `/api/image-models` 可以检查各图片流程缺少的文件。文件齐全后，推理环境和模型兼容性需要通过实际生成一张图片或一段音频确认。
+安装命令、各功能依赖和自定义路径见 [Windows 运行环境指南](RUNTIME.md)。启动后在「设置 → 模型设置」按需下载模型。
 
 ## 更换模型文件
 
 `workbench.defaults.json` 记录默认位置。新建 `workbench.local.json`，只填要替换的字段。相对路径以仓库根目录为准，也可以用带盘符的绝对路径。Windows 路径在 JSON 里推荐写成 `D:/models/...`。
+
+默认模型目录是仓库根目录下的 `models/`。通过 `paths.model_dir` 可以一次调整整套默认模型的存放位置。设置页的下载和推理流程会使用同一套路径。
 
 ```json
 {
@@ -51,11 +49,13 @@ $env:WORKBENCH_DATA_DIR = 'D:/WorkbenchData'
 
 检测到旧版数据时，工作台默认继续使用 `ui/` 下的原有数据。如果要切换到单独目录，先关闭工作台，再将以下已有目录和文件复制到目标目录，保留原文件名。启动后确认照片和记录都可以打开，再决定如何处理旧副本。
 
-- `renders/`、`batches/`、`audio-renders/`、`stories/`
+- `renders/`、`batches/`、`audio-renders/`、`stories/`、`stories-trash/`
 - `batch-prompts.json`、`prompt-groups.json`、`hidden-prompt-history.json`、`gallery-pins.json`
 
 ## Git 仓库包含什么
 
 根目录的 `.gitignore` 只放行源码、启动脚本、说明和默认配置。模型目录、第三方运行时、Python 环境、本地配置、缓存、任务日志、作品、提示词记录、分组和照片墙置顶记录都保留在本机。新增源码文件时，将对应路径加入白名单。
+
+`ui/model-catalog.json` 记录公共模型的来源、版本、大小和校验值。安装者从「设置」直接下载模型，下载请求只访问清单中的模型文件。
 
 第一次提交前，用 `git status --short` 和 `git diff --cached --name-only` 检查文件清单。另存一份本地作品和设置可以跨机器恢复这些数据。
