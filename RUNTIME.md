@@ -11,10 +11,10 @@ py -3.12 -m venv .\venvs\flux-gpu
 $workbenchPython = (Resolve-Path .\venvs\flux-gpu\Scripts\python.exe).Path
 & $workbenchPython -m pip install --upgrade pip
 & $workbenchPython -m pip install Pillow
-& $workbenchPython -B .\tikOn-ui\app.py --open
+& $workbenchPython -B .\app.py --open
 ```
 
-浏览器会打开 `http://127.0.0.1:8765`。可以先在「设置」下载需要的模型，再安装对应的推理环境。安装或修改路径后，双击 `tikOn-ui/Shutdown-Workbench.cmd` 关闭旧进程，再用 `tikOn-ui/Start-FLUX.cmd` 启动。已有 Python 环境也可以直接调用它的 `python.exe` 运行 `tikOn-ui/app.py --open`。
+浏览器会打开 `http://127.0.0.1:8765`。可以先在「设置」下载需要的模型，再安装对应的推理环境。安装或修改路径后，双击 `Shutdown-Workbench.cmd` 关闭旧进程，再用 `Start-FLUX.cmd` 启动。已有 Python 环境也可以直接调用它的 `python.exe` 运行 `app.py --open`。
 
 ## 2. 按功能安装推理环境
 
@@ -42,6 +42,14 @@ git clone https://github.com/city96/ComfyUI-GGUF.git .\tools\ComfyUI-master\cust
 
 工作台会在生成时启动所需的 ComfyUI 进程。使用 Krea 2 → Z-Image 时，在设置页下载 Krea 2 和 Z-Image 两组模型。Stable Audio 3 的权重和文本编码器也在同一个下载选项内。 [Stable Audio 3 工作流文档](https://docs.comfy.org/tutorials/audio/stable-audio/stable-audio-3)
 
+#### Krea 2 的 ComfyUI-GGUF 兼容适配
+
+运行 Krea 2 或 Krea 2 → Z-Image 时，TikOn 会把已安装的 ComfyUI-GGUF 复制到该任务的临时目录。如果副本中 `loader.py` 的 `IMG_ARCH_LIST` 还没有 `krea2`，TikOn 会在副本中补上这一项，再用该副本启动 ComfyUI。任务退出时，TikOn 会清理临时目录。
+
+换电脑时，按上面的步骤安装 ComfyUI 和 ComfyUI-GGUF，再下载模型即可。适配逻辑在 [comfy_image.py](comfy_image.py) 中自动执行，共享 `tools/` 里的原始插件文件保持原样。若上游新版改变了加载器结构，需检查兼容性，优先使用与本项目工作流匹配的版本。
+
+图片页的宽高、提示词和种子由 TikOn 后端写入工作流。在串行模式中，Krea 2 按指定尺寸生成底图，Z-Image 以该底图的尺寸重绘，并接收单独设置的重绘强度。
+
 ### Qwen3 文案
 
 下载 Windows x64 的 llama.cpp 包并解压到 `tools/llama-story/`。本机实测的是 `b10941` CPU 包。该目录应直接包含 `llama-server.exe` 和配套 DLL。 [llama.cpp b10941 发布页](https://github.com/ggml-org/llama.cpp/releases/tag/b10941)
@@ -52,7 +60,7 @@ git clone https://github.com/city96/ComfyUI-GGUF.git .\tools\ComfyUI-master\cust
 
 ### Fish Audio 和 Kokoro
 
-Fish Audio 需要能被工作台加载的 s2.cpp Windows x64 共享库。把同一构建的 `s2.dll` 和依赖 DLL 放在 `tools/s2cpp-windows/`。自行构建时，在安装好 Visual Studio C++ 工具和 CMake 后，按照上游说明开启 `S2_BUILD_SHARED_LIBRARIES`。使用 Vulkan 时再开启 `S2_VULKAN` 并准备其 SDK。工作台的接口以 `tikOn-ui/work/run-fish-s2.py` 为准，安装后可在「音频」用一句短台词验证。 [s2.cpp 构建与接口说明](https://github.com/rodrigomatta/s2.cpp#building)
+Fish Audio 需要能被工作台加载的 s2.cpp Windows x64 共享库。把同一构建的 `s2.dll` 和依赖 DLL 放在 `tools/s2cpp-windows/`。自行构建时，在安装好 Visual Studio C++ 工具和 CMake 后，按照上游说明开启 `S2_BUILD_SHARED_LIBRARIES`。使用 Vulkan 时再开启 `S2_VULKAN` 并准备其 SDK。工作台的接口以 `work/run-fish-s2.py` 为准，安装后可在「音频」用一句短台词验证。 [s2.cpp 构建与接口说明](https://github.com/rodrigomatta/s2.cpp#building)
 
 ```powershell
 & $workbenchPython -m pip install numpy scipy av
@@ -88,8 +96,8 @@ Kokoro 在本项目使用日语流程。日语分词依赖由 `misaki[ja]` 安�
 }
 ```
 
-- `paths.model_dir` 同时用于下载和推理。可以先把已有模型按原目录结构复制到新位置，再重启工作台。
+- `paths.model_dir` 同时用于下载和推理。多个项目可通过绝对路径或 `../models` 使用同一套模型文件。可以先把已有模型按原目录结构复制到新位置，再重启工作台。
 - 单个模型文件可以用 `workbench.defaults.json` 中对应的组和字段覆盖。例如用 `flux.vae` 指向自己已有的 VAE。单独覆盖的文件由使用者准备，设置页会显示实际所用路径。
-- 使用默认目录时，已有的 Krea 2 和 Z-Image 文件也可以继续从旧位置 `tools/ComfyUI-master/models/` 读取。
-- ComfyUI 的 Python 环境取决于你用哪个 `python.exe` 启动工作台。可以直接执行 `& 'D:/AI/venvs/workbench/Scripts/python.exe' -B .\tikOn-ui\app.py --open`。
+- Krea 2 和 Z-Image 会优先查找设置的模型目录，缺少文件时也会检查所配置的 ComfyUI 下的 `models/`。
+- ComfyUI 的 Python 环境取决于你用哪个 `python.exe` 启动工作台。可以直接执行 `& 'D:/AI/venvs/workbench/Scripts/python.exe' -B .\app.py --open`。
 - `workbench.local.json`、`models/`、推理程序和作品数据都由 Git 忽略。新机器在仓库外保存作品时，可以在启动前设置 `WORKBENCH_DATA_DIR`。

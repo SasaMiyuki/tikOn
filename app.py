@@ -403,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(403, {'error': '仅允许本机访问'})
         url = urlsplit(self.path)
         if url.path == '/runtime-guide.md':
-            return self.file(ROOT.parent / 'RUNTIME.md', 'text/plain; charset=utf-8')
+            return self.file(ROOT / 'RUNTIME.md', 'text/plain; charset=utf-8')
         static = {'/': ('batch.html', 'text/html'), '/audio': ('audio.html', 'text/html'),
                   '/settings': ('settings.html', 'text/html'), '/settings.js': ('settings.js', 'text/javascript'),
                   '/stories': ('stories.html', 'text/html'), '/stories.js': ('stories.js', 'text/javascript'),

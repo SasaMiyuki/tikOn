@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 
-PROJECT = Path(__file__).resolve().parents[1]
+PROJECT = Path(__file__).resolve().parent
 LEGACY_DATA = ('renders', 'batches', 'audio-renders', 'stories', 'batch-prompts.json',
                'prompt-groups.json', 'hidden-prompt-history.json', 'gallery-pins.json')
 COMFY_CATEGORIES = ('diffusion_models', 'text_encoders', 'vae', 'checkpoints')
@@ -16,7 +16,7 @@ def data_directory():
     configured = os.environ.get('WORKBENCH_DATA_DIR')
     if configured:
         return (PROJECT / Path(configured).expanduser()).resolve()
-    for legacy in (Path(__file__).resolve().parent, PROJECT / 'ui'):
+    for legacy in (PROJECT, PROJECT / 'tikOn-ui', PROJECT / 'ui'):
         if any((legacy / name).exists() for name in LEGACY_DATA):
             return legacy
     return PROJECT / 'user-data'
@@ -57,8 +57,8 @@ def has_model_override(profile, key):
 def default_model_path(profile, key):
     relative = Path(DEFAULT_SETTINGS[profile][key]).relative_to('models')
     target = MODEL_DIR / relative
-    if profile in {'krea2', 'zimage'} and MODEL_DIR == (PROJECT / 'models').resolve() and not target.is_file():
-        legacy = PROJECT / DEFAULT_SETTINGS['runtime']['comfyui'] / 'models' / relative
+    if profile in {'krea2', 'zimage'} and not target.is_file():
+        legacy = asset_path('runtime', 'comfyui') / 'models' / relative
         if legacy.is_file():
             return legacy
     return target

@@ -4,7 +4,7 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 
 ## 目录结构
 
-- `tikOn-ui/` 放工作台的源码和启动脚本。
+- 仓库根目录放工作台源码和启动脚本。
 - `models/` 是默认模型目录。从工作台「设置」下载模型，或查看 [模型目录说明](models/README.md)。
 - [RUNTIME.md](RUNTIME.md) 说明运行环境和自定义路径。
 
@@ -13,10 +13,10 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 在仓库根目录执行以下 PowerShell 命令。现有安装可以直接继续使用 `venvs/flux-gpu` 和原来的模型目录。
 
 ```powershell
-.\venvs\flux-gpu\Scripts\python.exe -B .\tikOn-ui\app.py --open
+.\venvs\flux-gpu\Scripts\python.exe -B .\app.py --open
 ```
 
-也可以双击 `tikOn-ui/Start-FLUX.cmd`。工作台监听 `http://127.0.0.1:8765`。修改配置后，先关闭工作台再启动。
+也可以双击 `Start-FLUX.cmd`。工作台监听 `http://127.0.0.1:8765`。修改配置后，先关闭工作台再启动。
 
 ### 在新机器上准备运行环境
 
@@ -26,7 +26,7 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 
 `workbench.defaults.json` 记录默认位置。新建 `workbench.local.json`，只填要替换的字段。相对路径以仓库根目录为准，也可以用带盘符的绝对路径。Windows 路径在 JSON 里推荐写成 `D:/models/...`。
 
-默认模型目录是仓库根目录下的 `models/`。通过 `paths.model_dir` 可以一次调整整套默认模型的存放位置。设置页的下载和推理流程会使用同一套路径。
+默认模型目录是仓库根目录下的 `models/`。通过 `paths.model_dir` 可以一次调整整套默认模型的存放位置。设置页的下载和推理流程会使用同一套路径。若多个项目共享上一级的模型目录，将该字段设为 `../models`。
 
 ```json
 {
@@ -50,10 +50,10 @@ Windows 上运行的本地图片、音频和图文短片工作台。照片墙用
 
 ```powershell
 $env:WORKBENCH_DATA_DIR = 'D:/WorkbenchData'
-.\venvs\flux-gpu\Scripts\python.exe -B .\tikOn-ui\app.py --open
+.\venvs\flux-gpu\Scripts\python.exe -B .\app.py --open
 ```
 
-检测到旧版数据时，工作台会继续读取 `tikOn-ui/` 或改名前的 `ui/` 下的原有数据。如果要切换到单独目录，先关闭工作台，再将以下已有目录和文件复制到目标目录，保留原文件名。启动后确认照片和记录都可以打开，再决定如何处理旧副本。
+检测到旧版数据时，工作台会继续读取项目根目录、旧版的 `tikOn-ui/` 或 `ui/` 下的原有数据。如果要切换到单独目录，先关闭工作台，再将以下已有目录和文件复制到目标目录，保留原文件名。启动后确认照片和记录都可以打开，再决定如何处理旧副本。
 
 - `renders/`、`batches/`、`audio-renders/`、`stories/`、`stories-trash/`
 - `batch-prompts.json`、`prompt-groups.json`、`hidden-prompt-history.json`、`gallery-pins.json`
@@ -62,6 +62,6 @@ $env:WORKBENCH_DATA_DIR = 'D:/WorkbenchData'
 
 根目录的 `.gitignore` 只放行源码、启动脚本、说明和默认配置。模型目录、第三方运行时、Python 环境、本地配置、缓存、任务日志、作品、提示词记录、分组和照片墙置顶记录都保留在本机。新增源码文件时，将对应路径加入白名单。
 
-`tikOn-ui/model-catalog.json` 记录公共模型的来源、版本、大小和校验值。安装者从「设置」直接下载模型，下载请求只访问清单中的模型文件。
+`model-catalog.json` 记录公共模型的来源、版本、大小和校验值。安装者从「设置」直接下载模型，下载请求只访问清单中的模型文件。
 
 第一次提交前，用 `git status --short` 和 `git diff --cached --name-only` 检查文件清单。另存一份本地作品和设置可以跨机器恢复这些数据。
