@@ -1,4 +1,4 @@
-import {storyCarousel, storyRequest} from '/story-player.js';
+import {storyCarousel, storyRequest, storyVoiceSource} from '/story-player.js';
 
 const feed = document.getElementById('watch-feed');
 const position = document.getElementById('watch-position');
@@ -35,11 +35,9 @@ function setTrack(track, source) {
 
 function setAudio(story, page) {
   const base = `/api/stories/${story.id}`;
-  const narration = story.voice_mode === 'continuous'
-    ? story.pages.some(item => item.voice) && `${base}/voice.wav`
-    : story.pages[page]?.voice && `${base}/${page + 1}/voice.wav`;
+  const narration = storyVoiceSource(story, page, story.voice_mode === 'continuous');
   setTrack(music, story.music ? `${base}/${story.music_file || 'music.flac'}` : null);
-  setTrack(voice, narration || null);
+  setTrack(voice, narration);
   updateAudioButton();
 }
 

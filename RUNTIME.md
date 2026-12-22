@@ -11,10 +11,10 @@ py -3.12 -m venv .\venvs\flux-gpu
 $workbenchPython = (Resolve-Path .\venvs\flux-gpu\Scripts\python.exe).Path
 & $workbenchPython -m pip install --upgrade pip
 & $workbenchPython -m pip install Pillow
-& $workbenchPython -B .\ui\app.py --open
+& $workbenchPython -B .\tikOn-ui\app.py --open
 ```
 
-浏览器会打开 `http://127.0.0.1:8765`。可以先在「设置」下载需要的模型，再安装对应的推理环境。安装或修改路径后，双击 `ui/Shutdown-Workbench.cmd` 关闭旧进程，再用 `ui/Start-FLUX.cmd` 启动。已有 Python 环境也可以直接调用它的 `python.exe` 运行 `ui/app.py --open`。
+浏览器会打开 `http://127.0.0.1:8765`。可以先在「设置」下载需要的模型，再安装对应的推理环境。安装或修改路径后，双击 `tikOn-ui/Shutdown-Workbench.cmd` 关闭旧进程，再用 `tikOn-ui/Start-FLUX.cmd` 启动。已有 Python 环境也可以直接调用它的 `python.exe` 运行 `tikOn-ui/app.py --open`。
 
 ## 2. 按功能安装推理环境
 
@@ -52,7 +52,7 @@ git clone https://github.com/city96/ComfyUI-GGUF.git .\tools\ComfyUI-master\cust
 
 ### Fish Audio 和 Kokoro
 
-Fish Audio 需要能被工作台加载的 s2.cpp Windows x64 共享库。把同一构建的 `s2.dll` 和依赖 DLL 放在 `tools/s2cpp-windows/`。自行构建时，在安装好 Visual Studio C++ 工具和 CMake 后，按照上游说明开启 `S2_BUILD_SHARED_LIBRARIES`。使用 Vulkan 时再开启 `S2_VULKAN` 并准备其 SDK。工作台的接口以 `ui/work/run-fish-s2.py` 为准，安装后可在「音频」用一句短台词验证。 [s2.cpp 构建与接口说明](https://github.com/rodrigomatta/s2.cpp#building)
+Fish Audio 需要能被工作台加载的 s2.cpp Windows x64 共享库。把同一构建的 `s2.dll` 和依赖 DLL 放在 `tools/s2cpp-windows/`。自行构建时，在安装好 Visual Studio C++ 工具和 CMake 后，按照上游说明开启 `S2_BUILD_SHARED_LIBRARIES`。使用 Vulkan 时再开启 `S2_VULKAN` 并准备其 SDK。工作台的接口以 `tikOn-ui/work/run-fish-s2.py` 为准，安装后可在「音频」用一句短台词验证。 [s2.cpp 构建与接口说明](https://github.com/rodrigomatta/s2.cpp#building)
 
 ```powershell
 & $workbenchPython -m pip install numpy scipy av
@@ -91,5 +91,5 @@ Kokoro 在本项目使用日语流程。日语分词依赖由 `misaki[ja]` 安�
 - `paths.model_dir` 同时用于下载和推理。可以先把已有模型按原目录结构复制到新位置，再重启工作台。
 - 单个模型文件可以用 `workbench.defaults.json` 中对应的组和字段覆盖。例如用 `flux.vae` 指向自己已有的 VAE。单独覆盖的文件由使用者准备，设置页会显示实际所用路径。
 - 使用默认目录时，已有的 Krea 2 和 Z-Image 文件也可以继续从旧位置 `tools/ComfyUI-master/models/` 读取。
-- ComfyUI 的 Python 环境取决于你用哪个 `python.exe` 启动工作台。可以直接执行 `& 'D:/AI/venvs/workbench/Scripts/python.exe' -B .\ui\app.py --open`。
+- ComfyUI 的 Python 环境取决于你用哪个 `python.exe` 启动工作台。可以直接执行 `& 'D:/AI/venvs/workbench/Scripts/python.exe' -B .\tikOn-ui\app.py --open`。
 - `workbench.local.json`、`models/`、推理程序和作品数据都由 Git 忽略。新机器在仓库外保存作品时，可以在启动前设置 `WORKBENCH_DATA_DIR`。

@@ -84,12 +84,22 @@ def validate_music(raw, extension):
         raise ValueError('无法读取配乐，请上传有效的 MP3、WAV、FLAC 或 M4A 文件。') from error
 
 
+def page_directory(directory, number, page):
+    return directory / str(int(page.get('slot', number)))
+
+
+def page_voice_file(directory, number, page):
+    revision = page.get('voice_revision', '')
+    filename = f'result-{revision}.wav' if re.fullmatch(r'[0-9a-f]{16}', revision) else 'result.wav'
+    return page_directory(directory, number, page) / 'voice' / filename
+
+
 def continuous_voice(directory, pages):
     import av
 
     output = io.BytesIO()
     rate = 24000
-    paths = [directory / str(index) / 'voice' / 'result.wav'
+    paths = [page_voice_file(directory, index, page)
              for index, page in enumerate(pages, 1) if page.get('voice')]
     with wave.open(output, 'wb') as result:
         result.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))

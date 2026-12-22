@@ -11,6 +11,9 @@ const redoDialog = byId('story-redo');
 const redoContent = byId('redo-content');
 const redoMessage = byId('redo-message');
 const redoOpen = byId('redo-open');
+const redoVoice = byId('redo-voice');
+const deletePage = byId('delete-page');
+const pageMessage = byId('page-action-message');
 const audio = storyAudio(byId('voice'), byId('music'), byId('voice-button'), byId('music-button'), byId('voice-playback'));
 let models;
 let carousel;
@@ -20,6 +23,7 @@ let redoStory;
 let redoSelected = 0;
 let redoKey;
 let redoBusy = false;
+let editingPage = false;
 
 function readyCandidates(story) {
   return story.image_retry?.items.filter(item => item.state === 'ready') || [];
@@ -51,7 +55,7 @@ function retryChooser(story) {
       const pages = choices.filter(choice => choice.check.checked)
         .map(({number, prompt}) => ({page: number, prompt: prompt.value.trim()}));
       if (pages.some(page => !page.prompt)) throw new Error('请填写选中页的改图提示词。');
-      const latest = await request('/api/stories/redo-images', {id: story.id, pages});
+      const latest = await request('/api/stories/redo-images', {id: story.id, pages, page_revision: story.page_revision});
       if (openedId === story.id) {
         render(latest);
         open(story.id).catch(error => showError(error.message));
@@ -124,7 +128,9 @@ function comparison(story, item) {
     redoBusy = true;
     for (const button of redoContent.querySelectorAll('button')) button.disabled = true;
     try {
-      const latest = await request('/api/stories/decide-images', {id: story.id, retry_id: retryId, pages: [number], action});
+      const latest = await request('/api/stories/decide-images', {
+        id: story.id, retry_id: retryId, pages: [number], action, page_revision: story.page_revision,
+      });
       const activeDialog = redoDialog.open && redoStory?.id === story.id;
       if (activeDialog && !readyCandidates(latest).length) redoDialog.close();
       if (openedId === story.id) render(latest);
@@ -180,6 +186,51 @@ function openRedo(story, page) {
 
 redoOpen.addEventListener('click', () => openRedo(...carousel.read()));
 
+function pageNotice(message = '') {
+  pageMessage.textContent = message;
+  pageMessage.hidden = !message;
+}
+
+function setPage(story, index) {
+  audio.setVoice(story, index);
+  const ready = story.state === 'done';
+  const busy = editingPage || story.voice_retry?.state === 'running' || story.image_retry?.state === 'running';
+  redoVoice.hidden = deletePage.hidden = !ready;
+  redoVoice.disabled = busy || !story.pages[index]?.narration?.trim();
+  deletePage.disabled = busy || story.pages.length < 2 || readyCandidates(story).length > 0;
+  deletePage.title = story.pages.length < 2 ? '作品至少保留一页'
+    : readyCandidates(story).length ? '请先处理待确认的候选图' : '';
+}
+
+async function editPage(deleting) {
+  const [story, index] = carousel.read();
+  const page = index + 1;
+  if (deleting && !confirm(`删除第 ${page} 页？图片、文案和对应旁白会一起移到本地回收目录。`)) return;
+  editingPage = true;
+  setPage(story, index);
+  pageNotice();
+  try {
+    const endpoint = deleting ? 'delete-page' : 'redo-voice';
+    const updated = await request('/api/stories/' + endpoint, {id: story.id, page, page_revision: story.page_revision});
+    if (openedId !== story.id) return;
+    render(updated);
+    if (deleting) {
+      pageNotice(`已删除第 ${page} 页及对应旁白。`);
+      await refreshHistory(story.id);
+    } else {
+      await open(story.id);
+    }
+  } catch (error) {
+    if (openedId === story.id) pageNotice(error.message);
+  } finally {
+    editingPage = false;
+    if (carousel) setPage(...carousel.read());
+  }
+}
+
+redoVoice.addEventListener('click', () => editPage(false));
+deletePage.addEventListener('click', () => editPage(true));
+
 function fileData(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -195,6 +246,11 @@ function showError(message = '') {
 }
 
 function render(story) {
+  if (openedId !== story.id) pageNotice();
+  const retry = story.voice_retry;
+  if (retry?.state === 'running') pageNotice(`正在重生成第 ${retry.page} 页旁白…`);
+  else if (retry?.state === 'done') pageNotice(`第 ${retry.page} 页旁白已更新。`);
+  else if (retry?.state === 'error') pageNotice(`第 ${retry.page} 页旁白生成失败，原旁白已保留。${retry.message || ''}`);
   byId('progress').textContent = story.state === 'done' ? '作品已生成'
     : story.state === 'error' ? `生成中断 · ${story.message}` : story.stage;
   const pending = readyCandidates(story).length;
@@ -216,7 +272,7 @@ function render(story) {
     return;
   }
   openedId = story.id;
-  carousel = storyCarousel(story, audio.setVoice, openRedo);
+  carousel = storyCarousel(story, setPage, openRedo);
   feed.replaceChildren(carousel.element);
 }
 
@@ -234,7 +290,7 @@ async function open(id) {
     const story = await request('/api/stories/' + id);
     if (token !== watching) return;
     render(story);
-    if (story.state !== 'running' && story.image_retry?.state !== 'running') {
+    if (story.state !== 'running' && story.image_retry?.state !== 'running' && story.voice_retry?.state !== 'running') {
       await refreshHistory(id);
       return;
     }

@@ -7,6 +7,17 @@ export async function storyRequest(path, payload) {
   return data;
 }
 
+export function storyVoiceSource(story, index, continuous) {
+  const base = `/api/stories/${story.id}`;
+  if (continuous) {
+    const version = story.voice_revision ? `?v=${story.voice_revision}` : '';
+    return story.state !== 'running' && story.pages.some(page => page.voice) ? `${base}/voice.wav${version}` : null;
+  }
+  const page = story.pages[index];
+  const version = [story.page_revision, page?.voice_revision].filter(Boolean).join('-');
+  return page?.voice ? `${base}/${index + 1}/voice.wav${version ? '?v=' + version : ''}` : null;
+}
+
 export function storyAudio(voice, music, voiceButton, musicButton, mode) {
   music.volume = 0.25;
   let work;
@@ -77,12 +88,7 @@ export function storyAudio(voice, music, voiceButton, musicButton, mode) {
 
   function setVoice(story, index) {
     page = index;
-    const base = `/api/stories/${story.id}`;
-    const hasNarration = story.pages.some(item => item.voice);
-    const source = mode.value === 'continuous'
-      ? story.state !== 'running' && hasNarration && `${base}/voice.wav`
-      : story.pages[index]?.voice && `${base}/${index + 1}/voice.wav`;
-    voiceSource(source || null);
+    voiceSource(storyVoiceSource(story, index, mode.value === 'continuous'));
   }
 
   mode.addEventListener('change', () => { if (work) setVoice(work, page); });

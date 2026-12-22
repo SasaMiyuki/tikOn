@@ -27,6 +27,10 @@ function updateModel() {
     if (modelInfo[option.value]) option.textContent = modelInfo[option.value].label;
   }
   const mode = model.value;
+  const customSize = mode === 'krea2-zimage';
+  $('combo-dimensions').hidden = !customSize;
+  $('batch-size-field').hidden = customSize;
+  $('batch-width').disabled = $('batch-height').disabled = !customSize;
   const hasInput = mode === 'flux' || mode === 'zimage';
   mainFile.required = mode === 'flux';
   $('main-image-fields').hidden = !hasInput;
@@ -283,7 +287,8 @@ form.addEventListener('submit', async event => {
     const [encodedMains, references] = await Promise.all([Promise.all(mains.map(encode)), Promise.all(refs.map(encode))]);
     const batch = await request('/api/batches', {image: multiple ? null : (encodedMains[0] ?? null),
       images: multiple ? encodedMains : [], references,
-      model: mode, strength: $('strength').value, prompts: entries, size: $('batch-size').value, seed: $('batch-seed').value});
+      model: mode, strength: $('strength').value, prompts: entries, size: $('batch-size').value, seed: $('batch-seed').value,
+      ...(mode === 'krea2-zimage' ? {width: Number($('batch-width').value), height: Number($('batch-height').value)} : {})});
     localStorage.setItem('flux-last-batch', batch.id);
     await watch(batch.id);
   } catch (error) { errorMessage(error.message); }

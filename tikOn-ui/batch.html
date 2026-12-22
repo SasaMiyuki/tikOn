@@ -35,7 +35,11 @@
             </div>
             <div id="batch-references" class="batch-thumbs"></div>
           </div>
-          <details class="settings"><summary>尺寸与种子</summary><div class="fields"><label>输出长边<select id="batch-size"><option value="512">512 px</option><option value="640">640 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select></label><label>起始种子<input id="batch-seed" type="number" min="0" max="4294967295" placeholder="留空随机"></label></div><p class="reference-help">填入种子后，每条提示词的种子依次加 1。</p></details>
+          <div id="combo-dimensions" hidden>
+            <div class="fields"><label>宽度（px）<input id="batch-width" type="number" min="256" max="1024" step="16" value="768" required disabled></label><label>高度（px）<input id="batch-height" type="number" min="256" max="1024" step="16" value="768" required disabled></label></div>
+            <p class="reference-help">宽高各为 256–1024 px，按 16 px 调整。</p>
+          </div>
+          <details class="settings"><summary>尺寸与种子</summary><div class="fields"><label id="batch-size-field">输出长边<select id="batch-size"><option value="512">512 px</option><option value="640">640 px</option><option value="768" selected>768 px</option><option value="1024">1024 px</option></select></label><label>起始种子<input id="batch-seed" type="number" min="0" max="4294967295" placeholder="留空随机"></label></div><p class="reference-help">填入种子后，每条提示词的种子依次加 1。</p></details>
           <div id="strength-fields" class="fields" hidden><label for="strength">Z-Image 重绘强度 <output id="strength-value">0.35</output><input id="strength" type="range" min="0.1" max="0.95" step="0.05" value="0.35"></label></div>
           <label class="field-label group-picker" for="active-group">载入提示词分组</label>
           <div class="group-picker-row"><select id="active-group"><option value="">手动填写</option></select><a class="secondary" href="/groups">管理分组</a></div>

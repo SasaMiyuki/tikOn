@@ -110,7 +110,7 @@ class ComfyRenderer:
             raise RuntimeError(f'无法连接本机 ComfyUI：{error.reason}') from error
         return json.loads(body) if body else {}
 
-    def render(self, mode, prompt, seed, size, destination, source=None, strength=1.0):
+    def render(self, mode, prompt, seed, size, destination, source=None, strength=1.0, *, dimensions=None):
         is_krea = mode == 'krea2'
         assets = comfy_assets(mode)
         graph = {}
@@ -136,8 +136,9 @@ class ComfyRenderer:
             image_input = node('LoadImage', image='source.png')
             latent = node('VAEEncode', pixels=image_input, vae=decoder)
         else:
+            width, height = dimensions or (size, size)
             latent = node('EmptyLatentImage' if is_krea else 'EmptySD3LatentImage',
-                          width=size, height=size, batch_size=1)
+                          width=width, height=height, batch_size=1)
         samples = node('KSampler', model=weights, positive=positive, negative=negative,
                        latent_image=latent, seed=seed, steps=8, cfg=1,
                        sampler_name='euler' if is_krea else 'res_multistep',

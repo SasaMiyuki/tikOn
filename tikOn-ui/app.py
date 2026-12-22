@@ -82,7 +82,8 @@ def render_comfy(renderer, directory, status, inputs, save_progress):
         status['stage'] = 'Krea 2 出底图'
         save_progress()
         source = directory / 'stage1.png'
-        renderer.render('krea2', status['prompt'], status['seed'], status['size'], source)
+        dimensions = (status['width'], status['height']) if 'width' in status else None
+        renderer.render('krea2', status['prompt'], status['seed'], status['size'], source, dimensions=dimensions)
         status['has_stage1'] = True
         renderer.request('/free', {'unload_models': True, 'free_memory': True})
     status['stage'] = 'Krea 2 出图' if model == 'krea2' else ('Z-Image 重绘' if source else 'Z-Image 出图')
@@ -194,7 +195,8 @@ def redo_story_images(directory, status):
         for item in retry['items']:
             item['state'] = 'running'
             save_status(directory, status)
-            page = directory / str(item['page'])
+            number = item['page']
+            page = story_work.page_directory(directory, number, status['pages'][number - 1])
             try:
                 with tempfile.TemporaryDirectory(prefix='image-redo-', dir=directory) as temp:
                     output = Path(temp)
@@ -205,6 +207,29 @@ def redo_story_images(directory, status):
                 item.update(state='error', message=str(error))
             save_status(directory, status)
         retry['state'] = 'done' if any(item['state'] == 'ready' for item in retry['items']) else 'error'
+    finally:
+        finish_story_job(directory, status)
+
+
+def redo_story_voice(directory, status):
+    retry = status['voice_retry']
+    number = retry['page']
+    page = status['pages'][number - 1]
+    model = status.get('voice_model') or story_work.DEFAULT_VOICE_MODEL
+    try:
+        destination = story_work.page_voice_file(directory, number, {'slot': page.get('slot', number),
+                                                                    'voice_revision': retry['id']})
+        with tempfile.TemporaryDirectory(prefix='voice-redo-', dir=directory) as temp:
+            output = Path(temp)
+            audio_jobs.save_status(output, {'text': page['narration'], 'model': model, 'speed': 1.0})
+            audio_jobs.render_voice(output, model, dict(os.environ, HF_HUB_OFFLINE='1', PYTHONUTF8='1'))
+            destination.parent.mkdir(exist_ok=True)
+            (output / 'result.wav').replace(destination)
+        page.update(voice=True, voice_revision=retry['id'])
+        status['voice_revision'] = retry['id']
+        retry['state'] = 'done'
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        retry.update(state='error', message=str(error))
     finally:
         finish_story_job(directory, status)
 
@@ -430,6 +455,9 @@ class Handler(BaseHTTPRequestHandler):
                 retry = status.get('image_retry')
                 if retry and retry['state'] == 'running' and ACTIVE_JOB != story_id:
                     retry.update(state='error', message='重生成中断，原图已保留。')
+                voice_retry = status.get('voice_retry')
+                if voice_retry and voice_retry['state'] == 'running' and ACTIVE_JOB != story_id:
+                    voice_retry.update(state='error', message='旁白重生成中断，原旁白已保留。')
                 return self.json(200, status)
             if len(parts) == 4:
                 if parts[3] == 'voice.wav':
@@ -455,12 +483,16 @@ class Handler(BaseHTTPRequestHandler):
                     filename = f'story-{story_id}-music.{extension}' if url.query == 'download=1' else None
                     return self.story_audio(body, story_work.MUSIC_FORMATS[extension][0], filename)
             if len(parts) == 5 and parts[3] in '123456' and len(parts[3]) == 1:
-                page = directory / parts[3]
                 filename = parts[4]
+                try:
+                    status = json.loads((directory / 'status.json').read_text(encoding='utf-8'))
+                    number = int(parts[3])
+                    page_data = status['pages'][number - 1]
+                    page = story_work.page_directory(directory, number, page_data)
+                except (FileNotFoundError, KeyError, IndexError):
+                    return self.json(404, {'error': '作品页面不存在'})
                 if filename in {'result.png', 'candidate.png'}:
                     try:
-                        status = json.loads((directory / 'status.json').read_text(encoding='utf-8'))
-                        number = int(parts[3])
                         if filename == 'candidate.png':
                             retry = status['image_retry']
                             if url.query != 'v=' + retry['id'] or not any(
@@ -468,7 +500,7 @@ class Handler(BaseHTTPRequestHandler):
                                 return self.json(404, {'error': '候选图不存在'})
                             revision = retry['id']
                         else:
-                            revision = status['pages'][number - 1].get('image_revision')
+                            revision = page_data.get('image_revision')
                         if revision and re.fullmatch(r'[0-9a-f]{16}', revision):
                             filename = f'result-{revision}.png'
                         elif filename == 'candidate.png':
@@ -481,7 +513,8 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[4] == 'candidate.png':
                     return self.file(page / filename, 'image/png')
                 if parts[4] == 'voice.wav':
-                    return self.file(page / 'voice' / 'result.wav', 'audio/wav', url.query == 'download=1',
+                    return self.file(story_work.page_voice_file(directory, number, page_data),
+                                     'audio/wav', url.query == 'download=1',
                                      f'story-{story_id}-{parts[3]}-voice.wav')
             return self.json(404, {'error': '作品文件不存在'})
         if url.path == '/api/presets':
@@ -588,6 +621,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.submit_story()
         if self.path in {'/api/stories/redo-images', '/api/stories/decide-images'}:
             return self.edit_story_images()
+        if self.path in {'/api/stories/delete-page', '/api/stories/redo-voice'}:
+            return self.edit_story_page()
         if self.path == '/api/stories/delete':
             return self.delete_story()
         if self.path == '/api/stories/pin':
@@ -729,6 +764,12 @@ class Handler(BaseHTTPRequestHandler):
             if missing:
                 return self.json(503, {'error': '模型或推理环境文件缺失：' + '、'.join(missing)})
             resolution = int(data.get('size', 768))
+            dimensions = {}
+            if model == 'krea2-zimage' and ('width' in data or 'height' in data):
+                dimensions = {axis: data.get(axis) for axis in ('width', 'height')}
+                if any(type(value) is not int or not 256 <= value <= 1024 or value % 16
+                       for value in dimensions.values()):
+                    return self.json(400, {'error': '宽度和高度须为 256–1024 px，且是 16 的倍数'})
             seed = int(data['seed']) if data.get('seed') not in ('', None) else secrets.randbits(32)
             strength = float(data.get('strength', 0.35))
             if resolution not in (512, 640, 768, 1024) or not 0 <= seed <= 4294967295 or not 0.1 <= strength <= 0.95:
@@ -780,6 +821,7 @@ class Handler(BaseHTTPRequestHandler):
                     if multiple:
                         store_references(item_directory, item_refs)
                     item = make_job(item_id, entry['prompt'], item_seed, resolution, len(item_refs), model, strength, 'queued')
+                    item.update(dimensions)
                     item['title'] = f'主图 {index + 1}' if multiple else (entry['title'] or f'提示词 {index + 1}')
                     save_status(item_directory, item)
                     items.append(item)
@@ -788,6 +830,7 @@ class Handler(BaseHTTPRequestHandler):
                           'model': model, 'reference_count': items[0]['reference_count'], 'items': items}
             else:
                 status = make_job(job_id, prompts[0]['prompt'], seed, resolution, len(references), model, strength)
+                status.update(dimensions)
             save_status(directory, status)
             ACTIVE_JOB = job_id
         response = {'id': job_id, 'state': status['state']} if batch else status.copy()
@@ -866,6 +909,72 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(500, {'error': '无法保存作品钉住状态'})
         return self.json(200, {'id': story_id, 'pinned_at': pinned_at})
 
+    def edit_story_page(self):
+        global ACTIVE_JOB
+        deleting = self.path.endswith('/delete-page')
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 4096:
+                raise ValueError()
+            data = json.loads(self.rfile.read(length))
+            story_id, number = data['id'], data['page']
+            if not isinstance(story_id, str) or not re.fullmatch(r'[0-9a-f]{16}', story_id) or type(number) is not int:
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            return self.json(400, {'error': '请选择有效的作品页面'})
+        directory = story_work.STORIES / story_id
+        with LOCK, audio_jobs.LOCK:
+            try:
+                status = json.loads((directory / 'status.json').read_text(encoding='utf-8'))
+            except FileNotFoundError:
+                return self.json(404, {'error': '作品不存在'})
+            pages = status['pages']
+            if data.get('page_revision') != status.get('page_revision'):
+                return self.json(409, {'error': '作品页码已更新，请刷新后重试'})
+            if status['state'] != 'done' or not 1 <= number <= len(pages):
+                return self.json(400, {'error': '请选择已完成作品中的页面'})
+            if ACTIVE_JOB == story_id:
+                return self.json(409, {'error': '请等待此作品的生成任务完成'})
+            page = pages[number - 1]
+            if deleting:
+                if len(pages) == 1:
+                    return self.json(409, {'error': '作品至少保留一页，可在图文库删除整部作品'})
+                if any(item['state'] == 'ready' for item in (status.get('image_retry') or {}).get('items', [])):
+                    return self.json(409, {'error': '请先处理待确认的候选图'})
+                revision = secrets.token_hex(8)
+                source = story_work.page_directory(directory, number, page)
+                trash = story_work.STORIES.with_name('story-pages-trash')
+                destination = trash / f'{story_id}-{revision}'
+                try:
+                    trash.mkdir(exist_ok=True)
+                    source.rename(destination)
+                    try:
+                        for index, entry in enumerate(pages, 1):
+                            entry.setdefault('slot', index)
+                        pages.pop(number - 1)
+                        status.update(page_revision=revision, voice_revision=revision)
+                        status.pop('image_retry', None)
+                        status.pop('voice_retry', None)
+                        save_status(directory, status)
+                    except OSError:
+                        destination.rename(source)
+                        raise
+                except OSError:
+                    return self.json(500, {'error': '无法将该页移到本地回收目录'})
+                return self.json(200, status)
+            if SHUTTING_DOWN.is_set() or ACTIVE_JOB is not None or audio_jobs.ACTIVE is not None:
+                return self.json(409, {'error': '工作台正忙，请等当前任务完成'})
+            if not page.get('narration', '').strip():
+                return self.json(400, {'error': '这一页没有可用于生成的旁白稿'})
+            missing = audio_jobs.missing_files(status.get('voice_model') or story_work.DEFAULT_VOICE_MODEL)
+            if missing:
+                return self.json(503, {'error': '本机缺少文件：' + '、'.join(missing)})
+            status['voice_retry'] = {'id': secrets.token_hex(8), 'state': 'running', 'page': number}
+            save_status(directory, status)
+            ACTIVE_JOB = audio_jobs.ACTIVE = story_id
+        threading.Thread(target=redo_story_voice, args=(directory, status), daemon=False).start()
+        return self.json(202, status)
+
     def edit_story_images(self):
         global ACTIVE_JOB
         deciding = self.path.endswith('/decide-images')
@@ -894,6 +1003,8 @@ class Handler(BaseHTTPRequestHandler):
             except FileNotFoundError:
                 return self.json(404, {'error': '作品不存在'})
             pages = status['pages']
+            if data.get('page_revision') != status.get('page_revision'):
+                return self.json(409, {'error': '作品页码已更新，请刷新后重试'})
             if status['state'] != 'done' or any(number > len(pages) or not pages[number - 1].get('image') for number in numbers):
                 return self.json(400, {'error': '请选择已生成的图片'})
             retry = status.get('image_retry')
@@ -906,7 +1017,8 @@ class Handler(BaseHTTPRequestHandler):
                     retry.update(state='error', message='重生成中断，原图已保留。')
                 candidates = {item['page']: item for item in retry['items'] if item['state'] == 'ready'}
                 apply = data['action'] == 'apply'
-                if any(number not in candidates or (apply and not (directory / str(number) / f"result-{retry['id']}.png").is_file())
+                if any(number not in candidates or (apply and not (
+                        story_work.page_directory(directory, number, pages[number - 1]) / f"result-{retry['id']}.png").is_file())
                        for number in numbers):
                     return self.json(409, {'error': '候选图已处理或不存在，请刷新后查看'})
                 for number in numbers:
@@ -919,7 +1031,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not apply:
                     for number in numbers:
                         try:
-                            (directory / str(number) / f"result-{retry['id']}.png").unlink(missing_ok=True)
+                            page = story_work.page_directory(directory, number, pages[number - 1])
+                            (page / f"result-{retry['id']}.png").unlink(missing_ok=True)
                         except OSError:
                             pass
                 return self.json(200, status)

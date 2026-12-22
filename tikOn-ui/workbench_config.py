@@ -16,9 +16,9 @@ def data_directory():
     configured = os.environ.get('WORKBENCH_DATA_DIR')
     if configured:
         return (PROJECT / Path(configured).expanduser()).resolve()
-    legacy = PROJECT / 'ui'
-    if any((legacy / name).exists() for name in LEGACY_DATA):
-        return legacy
+    for legacy in (Path(__file__).resolve().parent, PROJECT / 'ui'):
+        if any((legacy / name).exists() for name in LEGACY_DATA):
+            return legacy
     return PROJECT / 'user-data'
 
 
