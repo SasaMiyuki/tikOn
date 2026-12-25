@@ -20,8 +20,11 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 import audio_jobs
+import clips_store
 import model_downloads
 import story_work
+import video_local
+import video_proxy
 from comfy_image import ComfyRenderer, missing_files
 from workbench_config import DATA_DIR, SETTINGS
 
@@ -405,6 +408,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == '/runtime-guide.md':
             return self.file(ROOT / 'RUNTIME.md', 'text/plain; charset=utf-8')
         static = {'/': ('batch.html', 'text/html'), '/audio': ('audio.html', 'text/html'),
+                  '/video': ('video.html', 'text/html'), '/video.js': ('video.js', 'text/javascript'),
+                  '/video.css': ('video.css', 'text/css'),
+                  '/clips': ('clips.html', 'text/html'), '/clips.js': ('clips.js', 'text/javascript'),
+                  '/clips.css': ('clips.css', 'text/css'),
                   '/settings': ('settings.html', 'text/html'), '/settings.js': ('settings.js', 'text/javascript'),
                   '/stories': ('stories.html', 'text/html'), '/stories.js': ('stories.js', 'text/javascript'),
                   '/stories/history': ('story-history.html', 'text/html'),
@@ -423,6 +430,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in static:
             filename, media = static[url.path]
             return self.file(ROOT / filename, f'{media}; charset=utf-8')
+        if url.path.startswith('/api/video/'):
+            return video_proxy.proxy_request(self)
+        if url.path == '/api/local-videos' or url.path.startswith('/api/local-videos/'):
+            return video_local.handle_get(self)
+        if url.path.startswith('/api/clips/'):
+            return clips_store.handle_get(self)
         parts = url.path.strip('/').split('/')
         if url.path == '/api/model-downloads':
             return self.json(200, model_downloads.overview())
@@ -590,6 +603,12 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get('Origin')
         if host not in HOSTS or (origin and origin != f'http://{host}'):
             return self.json(403, {'error': '仅允许本机页面提交任务'})
+        if urlsplit(self.path).path.startswith('/api/video/'):
+            return video_proxy.proxy_request(self)
+        if urlsplit(self.path).path.startswith('/api/local-videos/'):
+            return video_local.handle_post(self)
+        if urlsplit(self.path).path.startswith('/api/clips/'):
+            return clips_store.handle_post(self)
         if self.headers.get_content_type() != 'application/json':
             return self.json(400, {'error': '请求格式有误'})
         if self.path == '/api/shutdown':
@@ -1166,6 +1185,7 @@ if __name__ == '__main__':
         raise
     with server:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
+        video_local.start_auto_migrator()
         print(f'FLUX 本地工作台 {address}', flush=True)
         if '--open' in sys.argv:
             threading.Timer(0.5, webbrowser.open, args=(address,)).start()

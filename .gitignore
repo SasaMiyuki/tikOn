@@ -42,6 +42,18 @@
 !/model_downloads.py
 !/model-catalog.json
 !/style.css
+!/video.html
+!/video.css
+!/video.js
+!/video_proxy.py
+!/video_local.py
+!/clips.html
+!/clips.css
+!/clips.js
+!/clips_store.py
+!/start-workbench.bat
+!/stop-workbench.bat
+!/workbench-control.ps1
 !/work/
 
 /work/*

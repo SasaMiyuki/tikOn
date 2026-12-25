@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>视频 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/video.css">
+  <script src="/video.js" type="module"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="shell masthead">
+      <div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div>
+      <nav class="tabs" aria-label="功能">
+        <a href="/">图片</a>
+        <a href="/gallery">照片墙</a>
+        <a href="/audio">音频</a>
+        <a href="/video" aria-current="page">视频</a><a href="/clips">短片</a>
+        <a href="/stories">图文作品</a>
+        <a href="/story-library">图文库</a>
+        <a href="/watch">刷作品</a>
+        <a href="/settings">设置</a>
+      </nav>
+      <div class="local" id="remote-indicator"><i id="remote-dot"></i> <span id="remote-label">远程连接中</span></div>
+    </div>
+  </header>
+
+  <main class="shell video-page">
+    <section class="intro video-intro">
+      <div>
+        <p class="model">MINIMAX-H3 <span>·</span> 远程 SSH 沙箱工作区 (/mnt/data5/wd2024)</p>
+        <h1>视频生成与管理</h1>
+        <p id="video-summary" aria-live="polite">正在连接远程视频后端…</p>
+      </div>
+      <div class="video-intervene">
+        <span class="status" id="comfy-status">ComfyUI :8190 检查中</span>
+        <span class="status" id="disk-status">磁盘: -</span>
+        <button class="secondary video-danger" id="btn-interrupt" type="button">中断生成</button>
+        <button class="secondary" id="btn-clear-queue" type="button">清空队列</button>
+        <button class="secondary" id="btn-free" type="button">释放显存</button>
+        <button class="secondary" id="btn-refresh" type="button">刷新</button>
+      </div>
+    </section>
+
+    <section class="gpu-bar-strip" id="gpu-strip" aria-label="远程 GPU 状态"></section>
+
+    <div class="workspace video-workspace">
+      <!-- Left: Video Generator -->
+      <aside class="panel controls video-controls">
+        <div class="video-form-head">
+          <h2>生成设置</h2>
+          <div class="video-modes" id="mode-tabs" role="tablist">
+            <button class="mode-btn active" type="button" data-mode="t2v">文生视频</button>
+            <button class="mode-btn" type="button" data-mode="fl2va">首尾帧</button>
+            <button class="mode-btn" type="button" data-mode="ref2va">参考图</button>
+          </div>
+        </div>
+
+        <form id="video-form">
+          <div style="margin-top: 12px;">
+            <label class="field-label" for="v-model">视频模型</label>
+            <select id="v-model"></select>
+            <p id="v-model-desc" class="muted" style="margin: 5px 0 0;"></p>
+          </div>
+
+          <div class="prompt-head" style="margin-top: 12px;">
+            <label class="field-label" for="v-prompt">视频提示词</label>
+            <span id="v-counter">0 / 2000</span>
+          </div>
+          <textarea id="v-prompt" required maxlength="2000" rows="4" placeholder="描述主体动作、镜头运动、光影和氛围..."></textarea>
+
+          <!-- FL2VA inputs -->
+          <div id="fl2va-box" class="video-cond" hidden>
+            <div class="cond-row">
+              <label class="field-label" for="v-first">首帧图片</label>
+              <label class="reference-upload secondary">＋ 上传<input id="up-first" type="file" accept="image/*"></label>
+            </div>
+            <select id="v-first"></select>
+
+            <div class="cond-row" style="margin-top: 10px;">
+              <label class="field-label" for="v-last">尾帧图片（可选）</label>
+              <label class="reference-upload secondary">＋ 上传<input id="up-last" type="file" accept="image/*"></label>
+            </div>
+            <select id="v-last"></select>
+          </div>
+
+          <!-- Ref2VA inputs -->
+          <div id="ref2va-box" class="video-cond" hidden>
+            <div class="cond-row">
+              <label class="field-label" for="v-refs">参考图片（按住 Ctrl 可多选）</label>
+              <label class="reference-upload secondary">＋ 上传<input id="up-ref" type="file" accept="image/*"></label>
+            </div>
+            <select id="v-refs" multiple size="4"></select>
+          </div>
+
+          <details class="settings" open>
+            <summary>生成参数</summary>
+            <div class="fields">
+              <label>分辨率
+                <input id="v-size" type="text" value="640x360" list="v-size-presets">
+                <datalist id="v-size-presets">
+                  <option value="640x360"></option>
+                  <option value="832x480"></option>
+                  <option value="1280x720"></option>
+                  <option value="480x832"></option>
+                  <option value="720x1280"></option>
+                </datalist>
+              </label>
+              <label>时长 (秒)
+                <input id="v-seconds" type="number" min="1" max="30" step="0.5" value="4">
+              </label>
+              <label>FPS
+                <input id="v-fps" type="number" min="1" max="24" value="12">
+              </label>
+              <label>步数 Steps
+                <input id="v-steps" type="number" min="1" max="100" placeholder="默认 (8/20)">
+              </label>
+              <label>随机种子
+                <input id="v-seed" type="number" min="0" placeholder="留空随机">
+              </label>
+              <label>名称标签
+                <input id="v-name" type="text" placeholder="可选，如 shot01">
+              </label>
+            </div>
+            <div class="video-toggles">
+              <label><input id="v-audio" type="checkbox"> 原生音频</label>
+              <label>GPU <input id="v-gpu" type="number" min="0" max="7" value="0" style="width: 54px; padding: 4px 6px;"></label>
+            </div>
+            <div class="video-toggles" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #282c27;">
+              <label style="color: var(--accent);"><input id="v-auto-migrate" type="checkbox" checked> 生成完成后自动迁移到本地并清理远程</label>
+            </div>
+          </details>
+
+          <button id="v-submit" class="primary" type="submit"><span aria-hidden="true">✦</span> 生成视频</button>
+          <p id="v-error" role="alert" hidden></p>
+        </form>
+
+        <div class="video-tasks">
+          <div id="v-progress-card" class="v-progress-card" hidden>
+            <div class="v-progress-head">
+              <strong id="v-progress-stage">正在生成…</strong>
+              <span id="v-progress-pct">0%</span>
+            </div>
+            <div class="v-progress-track">
+              <div id="v-progress-fill" class="v-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="v-progress-meta" class="v-progress-meta"></div>
+          </div>
+
+          <div class="video-tasks-head">
+            <h3>实时任务与日志</h3>
+            <span id="v-task-count" class="muted">0 个</span>
+          </div>
+          <div id="v-task-list" class="v-task-list"></div>
+        </div>
+      </aside>
+
+      <!-- Right: Video Gallery & Batch Management -->
+      <section class="panel preview video-wall-panel">
+        <div class="gallery-toolbar video-toolbar">
+          <div class="video-filters">
+            <select id="v-source-filter" aria-label="来源筛选">
+              <option value="all">全部来源</option>
+              <option value="remote">仅远程</option>
+              <option value="local">仅本地</option>
+            </select>
+            <input id="v-search" type="search" placeholder="搜索文件名或提示词…">
+            <select id="v-mode-filter" aria-label="模式筛选">
+              <option value="">全部模式</option>
+              <option value="t2v">文生视频 (T2V)</option>
+              <option value="fl2va">首尾帧 (FL2VA)</option>
+              <option value="ref2va">参考图 (Ref2VA)</option>
+            </select>
+          </div>
+          <div>
+            <button class="secondary" id="v-select" type="button" aria-pressed="false">多选</button>
+            <button class="secondary" id="v-all" type="button" hidden>全选当前</button>
+            <button class="secondary" id="v-batch-migrate" type="button" hidden disabled>迁移所选到本地</button>
+            <button class="secondary gallery-delete" id="v-batch-delete" type="button" hidden disabled>移除所选</button>
+          </div>
+        </div>
+
+        <p id="v-message" role="status" hidden></p>
+        <div id="v-grid" class="video-wall-grid"></div>
+        <div id="v-empty" class="wall-empty" hidden>
+          <span aria-hidden="true">✦</span>
+          <p>这里还没有视频。在左侧提交生成任务后，结果会自动出现在这里。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Native tikOn-style Detail Dialog -->
+  <dialog id="video-dialog" class="video-dialog">
+    <div class="dialog-head">
+      <h2 id="dlg-title">视频详情</h2>
+      <button id="dlg-close" class="secondary" type="button">关闭</button>
+    </div>
+    <video id="dlg-player" controls autoplay loop playsinline></video>
+    <dl id="dlg-meta"></dl>
+    <div class="dlg-actions">
+      <button id="dlg-migrate" class="secondary" type="button" hidden>迁移到本地（删远程）</button>
+      <button id="dlg-redo" class="primary" type="button" style="width:auto;margin:0;padding:9px 14px;">✦ 原参重做（换种子）</button>
+      <button id="dlg-reuse" class="secondary" type="button">载入表单微调</button>
+      <a id="dlg-download" class="download" download>↓ 下载 MP4</a>
+      <button id="dlg-delete" class="secondary video-danger" type="button">安全删除</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <title>短片分镜 · 本地工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/clips.css">
+  <script src="/clips.js" type="module"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="shell masthead">
+      <div class="brand"><span class="mark" aria-hidden="true">✦</span> <span>本地工作台</span></div>
+      <nav class="tabs" aria-label="功能">
+        <a href="/">图片</a>
+        <a href="/gallery">照片墙</a>
+        <a href="/audio">音频</a>
+        <a href="/video">视频</a>
+        <a href="/clips" aria-current="page">短片</a>
+        <a href="/stories">图文作品</a>
+        <a href="/story-library">图文库</a>
+        <a href="/watch">刷作品</a>
+        <a href="/settings">设置</a>
+      </nav>
+      <div class="local"><i id="clips-dot"></i> <span id="clips-remote-label">远程检查中</span></div>
+    </div>
+  </header>
+
+  <main class="shell clips-page">
+    <section class="intro clips-intro">
+      <div>
+        <p class="model">CAST + STORYBOARD <span>·</span> 固定主角团 · 分段生成 · 一键拼接</p>
+        <h1>短片分镜工作台</h1>
+        <p id="clips-summary">先在左侧建立主角团，再按 4–10 秒分段生成镜头，满意后一键拼接成完整短片。</p>
+      </div>
+      <div class="clips-project-bar">
+        <select id="project-select" aria-label="选择短片项目"></select>
+        <button id="btn-new-project" class="secondary" type="button">＋ 新建短片</button>
+        <button id="btn-delete-project" class="secondary clips-danger" type="button">删除项目</button>
+        <button id="btn-concat" class="primary clips-concat-btn" type="button">✦ 一键拼接成片</button>
+      </div>
+    </section>
+
+    <!-- Live sampling progress bar (shared with remote ComfyUI) -->
+    <div id="clips-progress" class="clips-progress" hidden>
+      <div class="clips-progress-head">
+        <strong id="cp-stage">正在生成…</strong>
+        <span id="cp-pct">0%</span>
+      </div>
+      <div class="clips-progress-track">
+        <div id="cp-fill" class="clips-progress-fill" style="width: 0%;"></div>
+      </div>
+      <div id="cp-meta" class="clips-progress-meta"></div>
+    </div>
+
+    <p id="clips-notice" role="status" hidden></p>
+
+    <div class="workspace clips-workspace">
+      <!-- Left: Cast Library -->
+      <aside class="panel controls cast-panel">
+        <div class="cast-head">
+          <h2>主角团资产库 <span id="cast-count" class="muted">0</span></h2>
+        </div>
+        <p class="muted" style="margin: 6px 0 12px;">角色参考图保存在本地；生成分镜时自动传给远程 Ref2VA，完成后自动清理远程。</p>
+
+        <form id="cast-form" class="cast-form">
+          <input id="cast-name" type="text" placeholder="角色名称（如：女主-林小夏 / 客厅场景）" required maxlength="40">
+          <input id="cast-note" type="text" placeholder="外貌/服装备注（可选，方便写提示词参考）" maxlength="100">
+          <div class="drop cast-drop" id="cast-drop">
+            <input id="cast-file" type="file" accept="image/png,image/jpeg,image/webp" required>
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong id="cast-file-label">点击选择或拖入角色参考图</strong>
+            <small>PNG / JPG / WebP · 清晰正面最佳</small>
+          </div>
+          <button id="btn-add-cast" class="primary" type="submit" style="margin-top: 10px;">＋ 加入主角团</button>
+        </form>
+
+        <div id="cast-list" class="cast-list"></div>
+      </aside>
+
+      <!-- Right: Storyboard & Concat Output -->
+      <section class="panel preview storyboard-panel">
+        <div class="project-settings-row">
+          <label class="proj-title-field">
+            <span>短片标题</span>
+            <input id="proj-title" type="text" placeholder="输入短片标题…">
+          </label>
+          <label>
+            <span>统一分辨率</span>
+            <select id="proj-size">
+              <option value="640x360">640×360 (16:9 快速)</option>
+              <option value="832x480">832×480 (16:9 标清)</option>
+              <option value="1280x720">1280×720 (16:9 高清)</option>
+              <option value="480x832">480×832 (9:16 竖屏)</option>
+              <option value="720x1280">720×1280 (9:16 高清竖屏)</option>
+            </select>
+          </label>
+          <label>
+            <span>FPS</span>
+            <input id="proj-fps" type="number" min="1" max="24" value="12" style="width: 72px;">
+          </label>
+          <label class="proj-audio-toggle">
+            <input id="proj-audio" type="checkbox">
+            <span>原生音频</span>
+          </label>
+          <button id="btn-save-project" class="secondary" type="button">保存设置</button>
+        </div>
+
+        <div id="shot-list" class="shot-list"></div>
+
+        <button id="btn-add-shot" class="add-shot-btn" type="button">＋ 添加下一段分镜（4–10 秒）</button>
+
+        <!-- Final Concat Preview -->
+        <section id="export-box" class="export-box" hidden>
+          <div class="export-head">
+            <div>
+              <h3>✦ 拼接成片预览</h3>
+              <span id="export-name" class="muted"></span>
+            </div>
+            <a id="export-download" class="download" download>↓ 下载完整成片 MP4</a>
+          </div>
+          <video id="export-player" controls playsinline></video>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- Pick existing local video modal -->
+  <dialog id="pick-video-dialog" class="pick-dialog">
+    <div class="dialog-head">
+      <h2>选用本地已有视频</h2>
+      <button id="pick-close" class="secondary" type="button">关闭</button>
+    </div>
+    <div id="pick-video-list" class="pick-video-list"></div>
+  </dialog>
+</body>
+</html>
