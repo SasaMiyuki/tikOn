@@ -15,6 +15,8 @@ const state = {
   busy: false,
   localDir: '',
   lastAutoMigratedAt: '',
+  keepaliveEnabled: true,
+  keepaliveInterval: 60,
 };
 
 function fmtBytes(bytes) {
@@ -179,6 +181,29 @@ async function redoVideo(video) {
     fetchStatus();
   } catch (err) {
     notice(`重做失败：${err.message}`, true);
+  }
+}
+
+function renderKeepaliveBtn(settings, ks) {
+  if (settings && typeof settings.keepalive_enabled === 'boolean') {
+    state.keepaliveEnabled = settings.keepalive_enabled;
+  }
+  if (settings && settings.keepalive_interval) {
+    state.keepaliveInterval = settings.keepalive_interval;
+  }
+  const btn = $('btn-keepalive');
+  if (!btn) return;
+  btn.ariaPressed = String(state.keepaliveEnabled);
+  btn.style.borderColor = state.keepaliveEnabled ? 'var(--accent)' : '';
+  btn.style.color = state.keepaliveEnabled ? 'var(--accent)' : '';
+  const countStr = ks?.count ? ` · #${ks.count}` : '';
+  btn.textContent = state.keepaliveEnabled
+    ? `♥ 保活中 (${state.keepaliveInterval}s${countStr})`
+    : '保活已关';
+  if (ks?.last_ping_at) {
+    btn.title = ks.last_ok
+      ? `后台定时查询远程 GPU 防断连 · 上次 ${ks.last_ping_at} (${ks.last_summary || 'OK'})`
+      : `上次心跳失败 (${ks.last_ping_at}): ${ks.last_error || ''}`;
   }
 }
 
@@ -523,6 +548,7 @@ async function fetchStatus() {
       if (localMeta.settings && typeof localMeta.settings.auto_migrate === 'boolean') {
         $('v-auto-migrate').checked = localMeta.settings.auto_migrate;
       }
+      renderKeepaliveBtn(localMeta.settings, localMeta.keepalive_state);
       const migratedAt = localMeta.auto_state?.last_migrated_at || '';
       if (migratedAt && migratedAt !== state.lastAutoMigratedAt) {
         const hadPrev = Boolean(state.lastAutoMigratedAt);
@@ -703,6 +729,27 @@ $('video-form').addEventListener('submit', async (e) => {
     formError(err.message);
   } finally {
     $('v-submit').disabled = false;
+  }
+});
+
+$('btn-keepalive').addEventListener('click', async () => {
+  const next = !state.keepaliveEnabled;
+  try {
+    const res = await localApi('/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keepalive_enabled: next }),
+    });
+    renderKeepaliveBtn(res.settings, res.keepalive_state);
+    if (next) {
+      const ping = await localApi('/keepalive-ping', { method: 'POST' });
+      renderKeepaliveBtn(res.settings, ping.keepalive_state);
+      notice(`已开启后台定时保活（每 ${state.keepaliveInterval} 秒自动查询远程 GPU 状态，关掉网页也持续生效）。`);
+    } else {
+      notice('已关闭定时保活。');
+    }
+  } catch (err) {
+    notice(`切换保活失败：${err.message}`, true);
   }
 });
 

@@ -427,8 +427,11 @@ class Handler(BaseHTTPRequestHandler):
                   '/history': ('history.html', 'text/html'), '/history.js': ('history.js', 'text/javascript'),
                   '/style.css': ('style.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'),
                   '/audio.js': ('audio.js', 'text/javascript')}
-        if url.path in static:
-            filename, media = static[url.path]
+        # Accept both /video and /video/ so navigation remains local even when
+        # a reverse proxy or browser normalizes the page URL with a trailing slash.
+        static_path = url.path.rstrip('/') or '/'
+        if static_path in static:
+            filename, media = static[static_path]
             return self.file(ROOT / filename, f'{media}; charset=utf-8')
         if url.path.startswith('/api/video/'):
             return video_proxy.proxy_request(self)

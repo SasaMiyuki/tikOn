@@ -338,6 +338,95 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+.cast-chip-num {
+  font: 700 10px Consolas, monospace;
+  background: var(--accent);
+  color: #19200e;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.shot-frames-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .shot-frames-row { grid-template-columns: 1fr; }
+}
+.frame-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #101311;
+  border: 1px dashed #394037;
+  border-radius: 9px;
+}
+.frame-slot img {
+  width: 56px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #080a09;
+  border: 1px solid #353d33;
+  flex-shrink: 0;
+}
+.frame-slot-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.frame-slot-title {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.frame-slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.frame-upload-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid #444d41;
+  background: #1e241d;
+  color: var(--text);
+  cursor: pointer;
+}
+.frame-upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+.frame-upload-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.frame-clear-btn {
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.frame-prev-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.frame-prev-toggle input { width: 13px; height: 13px; accent-color: var(--accent); }
 
 .shot-editor textarea {
   min-height: 68px;

@@ -32,11 +32,30 @@ function makeShot(index = 1) {
     title: `镜头 ${index}`,
     mode: 'ref2va',
     cast_ids: state.cast.slice(0, 2).map((c) => c.id),
+    auto_cast_prompt: true,
+    first_frame_file: '',
+    last_frame_file: '',
+    use_prev_tail: false,
     seconds: 5,
     prompt: '',
     video_name: '',
     status: 'idle',
   };
+}
+
+async function uploadShotFrame(file) {
+  const b64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.readAsDataURL(file);
+  });
+  const res = await api('/api/clips/frames/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_name: file.name, image_base64: b64 }),
+  });
+  return res.file;
 }
 
 function currentProject() {
@@ -235,7 +254,7 @@ function renderShots() {
     const modeSel = document.createElement('select');
     modeSel.append(
       new Option('固定主角 (Ref2VA)', 'ref2va'),
-      new Option('承接上段尾帧 (FL2VA)', 'fl2va'),
+      new Option('首尾帧 (FL2VA)', 'fl2va'),
       new Option('纯文生 (T2V)', 't2v'),
     );
     modeSel.value = shot.mode || 'ref2va';
@@ -302,13 +321,13 @@ function renderShots() {
     topRow.append(titleInput, modeSel, secWrap, orderBtns);
     editor.append(topRow);
 
-    // Cast picker (shown for ref2va)
+    // Cast picker (shown for ref2va) with explicit 图1/图2 numbering
     if (shot.mode === 'ref2va') {
       const castRow = document.createElement('div');
       castRow.className = 'shot-cast-picker';
       const lbl = document.createElement('span');
       lbl.className = 'shot-cast-label';
-      lbl.textContent = '出场主角：';
+      lbl.textContent = '出场主角（按选中顺序编号）：';
       castRow.append(lbl);
       if (!state.cast.length) {
         const hint = document.createElement('span');
@@ -316,18 +335,27 @@ function renderShots() {
         hint.textContent = '请先在左侧添加主角团角色';
         castRow.append(hint);
       } else {
-        const selectedIds = new Set(shot.cast_ids || []);
+        const orderedIds = Array.isArray(shot.cast_ids) ? [...shot.cast_ids] : [];
         state.cast.forEach((c) => {
+          const orderIdx = orderedIds.indexOf(c.id);
+          const isActive = orderIdx !== -1;
           const chip = document.createElement('button');
           chip.type = 'button';
-          chip.className = `cast-chip${selectedIds.has(c.id) ? ' active' : ''}`;
+          chip.className = `cast-chip${isActive ? ' active' : ''}`;
           const av = document.createElement('img');
           av.src = `/api/clips/cast/image?file=${encodeURIComponent(c.image_file)}`;
-          chip.append(av, c.name);
+          chip.append(av);
+          if (isActive) {
+            const num = document.createElement('span');
+            num.className = 'cast-chip-num';
+            num.textContent = `图${orderIdx + 1}`;
+            chip.append(num);
+          }
+          chip.append(c.name);
           chip.addEventListener('click', () => {
-            if (selectedIds.has(c.id)) selectedIds.delete(c.id);
-            else selectedIds.add(c.id);
-            shot.cast_ids = [...selectedIds];
+            if (isActive) orderedIds.splice(orderIdx, 1);
+            else orderedIds.push(c.id);
+            shot.cast_ids = orderedIds;
             saveCurrentProject(true);
             renderShots();
           });
@@ -335,15 +363,102 @@ function renderShots() {
         });
       }
       editor.append(castRow);
+
+      const autoMapLabel = document.createElement('label');
+      autoMapLabel.className = 'frame-prev-toggle';
+      const autoMapChk = document.createElement('input');
+      autoMapChk.type = 'checkbox';
+      autoMapChk.checked = shot.auto_cast_prompt !== false;
+      autoMapChk.addEventListener('change', () => {
+        shot.auto_cast_prompt = autoMapChk.checked;
+        saveCurrentProject(true);
+      });
+      autoMapLabel.append(autoMapChk, '生成时自动在提示词前附带“图1/图2 对应角色名称与备注”说明');
+      editor.append(autoMapLabel);
     } else if (shot.mode === 'fl2va') {
-      const hint = document.createElement('div');
-      hint.className = 'muted';
-      hint.textContent = idx === 0
-        ? '⚠ 第 1 个分镜没有上一段视频，建议改用“固定主角 (Ref2VA)”或“纯文生”'
-        : (shots[idx - 1].video_name
-          ? `✓ 将自动截取镜头 #${idx} (${shots[idx - 1].video_name}) 的最后一帧作为本镜首帧`
-          : `⏳ 需先生成镜头 #${idx} 后才能承接其尾帧`);
-      editor.append(hint);
+      const framesRow = document.createElement('div');
+      framesRow.className = 'shot-frames-row';
+
+      const buildFrameSlot = (titleText, fieldKey, allowPrevTail) => {
+        const slot = document.createElement('div');
+        slot.className = 'frame-slot';
+        const fileVal = shot[fieldKey] || '';
+        if (fileVal) {
+          const img = document.createElement('img');
+          img.src = `/api/clips/frames/image?file=${encodeURIComponent(fileVal)}`;
+          img.alt = titleText;
+          slot.append(img);
+        }
+        const info = document.createElement('div');
+        info.className = 'frame-slot-info';
+        const head = document.createElement('div');
+        head.className = 'frame-slot-title';
+        head.textContent = titleText;
+
+        const act = document.createElement('div');
+        act.className = 'frame-slot-actions';
+
+        const upLabel = document.createElement('label');
+        upLabel.className = 'frame-upload-btn';
+        upLabel.textContent = fileVal ? '更换图片' : '↑ 上传图片';
+        const upInput = document.createElement('input');
+        upInput.type = 'file';
+        upInput.accept = 'image/png,image/jpeg,image/webp';
+        upInput.addEventListener('change', async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          try {
+            notice(`正在上传${titleText}…`);
+            const saved = await uploadShotFrame(f);
+            shot[fieldKey] = saved;
+            if (fieldKey === 'first_frame_file') shot.use_prev_tail = false;
+            await saveCurrentProject(true);
+            renderShots();
+            notice(`已上传${titleText}。`);
+          } catch (err) {
+            notice(`上传失败：${err.message}`, true);
+          }
+        });
+        upLabel.append(upInput);
+        act.append(upLabel);
+
+        if (fileVal) {
+          const clr = document.createElement('button');
+          clr.type = 'button';
+          clr.className = 'secondary frame-clear-btn';
+          clr.textContent = '清除';
+          clr.addEventListener('click', async () => {
+            shot[fieldKey] = '';
+            await saveCurrentProject(true);
+            renderShots();
+          });
+          act.append(clr);
+        }
+
+        if (allowPrevTail && !fileVal && idx > 0 && shots[idx - 1].video_name) {
+          const prevLbl = document.createElement('label');
+          prevLbl.className = 'frame-prev-toggle';
+          const prevChk = document.createElement('input');
+          prevChk.type = 'checkbox';
+          prevChk.checked = Boolean(shot.use_prev_tail);
+          prevChk.addEventListener('change', () => {
+            shot.use_prev_tail = prevChk.checked;
+            saveCurrentProject(true);
+          });
+          prevLbl.append(prevChk, `承接镜头#${idx}尾帧`);
+          act.append(prevLbl);
+        }
+
+        info.append(head, act);
+        slot.append(info);
+        return slot;
+      };
+
+      framesRow.append(
+        buildFrameSlot('首帧图片 (First Frame)', 'first_frame_file', true),
+        buildFrameSlot('尾帧图片 (Last Frame，可选)', 'last_frame_file', false),
+      );
+      editor.append(framesRow);
     }
 
     const promptArea = document.createElement('textarea');

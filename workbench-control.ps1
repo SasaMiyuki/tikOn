@@ -5,11 +5,12 @@ param(
     [switch]$NoBrowser
 )
 
-$Port     = 8765
-$AppPy    = Join-Path $PSScriptRoot "app.py"
-$PidFile  = Join-Path $PSScriptRoot ".workbench_${Port}.pid"
-$LogFile  = Join-Path $PSScriptRoot "workbench.log"
-$ErrFile  = Join-Path $PSScriptRoot "workbench.err.log"
+$Port         = 8765
+$AppPy        = Join-Path $PSScriptRoot "app.py"
+$PidFile      = Join-Path $PSScriptRoot ".workbench_${Port}.pid"
+$LogFile      = Join-Path $PSScriptRoot "workbench.log"
+$ErrFile      = Join-Path $PSScriptRoot "workbench.err.log"
+$TunnelScript = Join-Path $PSScriptRoot "tunnel.ps1"
 
 function Get-WorkbenchProcesses {
     Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
@@ -24,6 +25,15 @@ function Test-PortListening {
 
 switch ($Action) {
     "start" {
+        if (Test-Path -LiteralPath $TunnelScript) {
+            Write-Host "[STEP 1/2] Connecting SSH tunnel & remote backend (via conf\key.txt) ..." -ForegroundColor Cyan
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $TunnelScript -Action start -EnsureRemote
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "[WARN] SSH tunnel returned code $LASTEXITCODE; continuing to start local UI." -ForegroundColor Yellow
+            }
+        }
+
+        Write-Host "[STEP 2/2] Starting tikOn Workbench UI ..." -ForegroundColor Cyan
         $existing = Get-WorkbenchProcesses
         if ($existing) {
             Write-Host "[INFO] tikOn Workbench is already running (PID: $(($existing.ProcessId) -join ', ')) at http://127.0.0.1:$Port/video" -ForegroundColor Yellow
@@ -79,6 +89,11 @@ switch ($Action) {
             Write-Host "[OK] Stopped tikOn Workbench (PID: $($stopped -join ', '))." -ForegroundColor Green
         } else {
             Write-Host "[INFO] tikOn Workbench is not running." -ForegroundColor Yellow
+        }
+
+        if (Test-Path -LiteralPath $TunnelScript) {
+            Write-Host "[INFO] Closing SSH tunnel ..." -ForegroundColor Cyan
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $TunnelScript -Action stop
         }
     }
 

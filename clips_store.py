@@ -21,6 +21,7 @@ import video_local
 ROOT = Path(__file__).resolve().parent
 CLIPS_DIR = ROOT / 'local_clips'
 CAST_DIR = CLIPS_DIR / 'cast'
+FRAMES_DIR = CLIPS_DIR / 'frames'
 PROJECTS_DIR = CLIPS_DIR / 'projects'
 EXPORTS_DIR = CLIPS_DIR / 'exports'
 CAST_FILE = CAST_DIR / 'cast.json'
@@ -34,7 +35,7 @@ ACTIVE_SHOT_BINDING = {}  # {project_id, shot_id, before_local_names: set}
 
 
 def _ensure_dirs():
-    for d in (CLIPS_DIR, CAST_DIR, PROJECTS_DIR, EXPORTS_DIR):
+    for d in (CLIPS_DIR, CAST_DIR, FRAMES_DIR, PROJECTS_DIR, EXPORTS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
 
@@ -224,6 +225,10 @@ def handle_get(handler):
             fname = Path(unquote((qs.get('file') or [''])[0])).name
             return _serve_file(handler, CAST_DIR / fname)
 
+        if url.path == '/api/clips/frames/image':
+            fname = Path(unquote((qs.get('file') or [''])[0])).name
+            return _serve_file(handler, FRAMES_DIR / fname)
+
         if url.path == '/api/clips/exports/media':
             fname = Path(unquote((qs.get('file') or [''])[0])).name
             dl = (qs.get('download') or ['0'])[0] == '1'
@@ -271,6 +276,20 @@ def handle_post(handler):
                 items.append(entry)
                 _save_cast(items)
             return handler.json(200, {'ok': True, 'member': entry})
+
+        if url.path == '/api/clips/frames/upload':
+            img_b64 = str(body.get('image_base64', '')).strip()
+            img_name = str(body.get('image_name', 'frame.png')).strip()
+            if not img_b64:
+                raise ValueError('请选择要上传的图片')
+            ext = Path(img_name).suffix.lower()
+            if ext not in IMAGE_EXTS:
+                ext = '.png'
+            raw = base64.b64decode(img_b64)
+            fname = f'frame_{secrets.token_hex(6)}{ext}'
+            _ensure_dirs()
+            (FRAMES_DIR / fname).write_bytes(raw)
+            return handler.json(200, {'ok': True, 'file': fname})
 
         if url.path == '/api/clips/cast/delete':
             cid = str(body.get('id', '')).strip()
@@ -344,6 +363,7 @@ def handle_post(handler):
                 if not cast_ids:
                     raise ValueError('“固定主角 (Ref2VA)”模式请至少勾选 1 位出场主角')
                 uploaded = []
+                ref_descs = []
                 for cid in cast_ids[:9]:
                     member = cast_map.get(cid)
                     if not member:
@@ -351,22 +371,49 @@ def handle_post(handler):
                     img_path = CAST_DIR / member['image_file']
                     if img_path.is_file():
                         uploaded.append(_upload_file_to_remote(img_path))
+                        idx_num = len(uploaded)
+                        note_part = f"（{member['note']}）" if member.get('note') else ''
+                        ref_descs.append(f"图{idx_num}为{member['name']}{note_part}")
                 if not uploaded:
                     raise ValueError('未找到选中主角的参考图文件')
+                if shot.get('auto_cast_prompt', True) and ref_descs:
+                    payload['prompt'] = f"参考图对应：{'；'.join(ref_descs)}。\n{prompt}"
                 payload['model'] = 'minimax-h3-ref2va'
                 payload['ref_images'] = uploaded
             elif mode == 'fl2va':
-                if idx == 0 or not shots[idx - 1].get('video_name'):
-                    raise ValueError('“承接上段尾帧 (FL2VA)”需要上一段分镜已经生成视频')
-                prev_video = video_local.LOCAL_VIDEO_DIR / shots[idx - 1]['video_name']
-                if not prev_video.is_file():
-                    raise ValueError('找不到上一段分镜的本地视频文件')
-                with tempfile.TemporaryDirectory(prefix='tailframe-') as td:
-                    frame_png = Path(td) / f'{shot_id}_first.png'
-                    _extract_last_frame(prev_video, frame_png)
-                    remote_rel = _upload_file_to_remote(frame_png)
+                first_remote = ''
+                last_remote = ''
+                first_file = str(shot.get('first_frame_file', '')).strip()
+                last_file = str(shot.get('last_frame_file', '')).strip()
+
+                if first_file:
+                    fp = FRAMES_DIR / Path(first_file).name
+                    if not fp.is_file():
+                        raise ValueError('找不到已上传的首帧图片文件')
+                    first_remote = _upload_file_to_remote(fp)
+                elif shot.get('use_prev_tail') and idx > 0 and shots[idx - 1].get('video_name'):
+                    prev_video = video_local.LOCAL_VIDEO_DIR / shots[idx - 1]['video_name']
+                    if not prev_video.is_file():
+                        raise ValueError('找不到上一段分镜的本地视频文件')
+                    with tempfile.TemporaryDirectory(prefix='tailframe-') as td:
+                        frame_png = Path(td) / f'{shot_id}_first.png'
+                        _extract_last_frame(prev_video, frame_png)
+                        first_remote = _upload_file_to_remote(frame_png)
+
+                if last_file:
+                    lp = FRAMES_DIR / Path(last_file).name
+                    if not lp.is_file():
+                        raise ValueError('找不到已上传的尾帧图片文件')
+                    last_remote = _upload_file_to_remote(lp)
+
+                if not first_remote and not last_remote:
+                    raise ValueError('“首尾帧 (FL2VA)”模式请至少上传首帧或尾帧图片（或勾选承接上一段尾帧）')
+
                 payload['model'] = 'minimax-h3-fl2va-turbo'
-                payload['first_image'] = remote_rel
+                if first_remote:
+                    payload['first_image'] = first_remote
+                if last_remote:
+                    payload['last_image'] = last_remote
             else:
                 payload['model'] = 'minimax-h3-fl2va-turbo'
 

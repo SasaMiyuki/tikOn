@@ -1,0 +1,10 @@
+# SSH remote connection config (ignored by git)
+host=172.23.206.107
+port=22
+user=wb2024
+password=MagicRose2025!
+comfy_local_port=8190
+comfy_remote_port=8190
+api_local_port=8191
+api_remote_port=8191
+remote_bin_dir=/mnt/data5/wd2024/bin

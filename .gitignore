@@ -54,6 +54,13 @@
 !/start-workbench.bat
 !/stop-workbench.bat
 !/workbench-control.ps1
+!/tunnel.ps1
+!/conf/
+
+/conf/*
+!/conf/askpass.cmd
+!/conf/key.example.txt
+!/conf/key.txt
 !/work/
 
 /work/*
